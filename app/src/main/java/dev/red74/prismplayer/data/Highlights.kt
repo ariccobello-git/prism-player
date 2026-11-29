@@ -89,12 +89,15 @@ object Highlights {
                 if (programme.endMs <= nowMs || programme.startMs > nowMs + FUTURE_MS) continue
                 if (programme.endMs - programme.startMs < MIN_MS) continue
                 val found = classify(programme, sportChannel, filmChannel, zone, seriesChannel) ?: continue
+                // Sport is shown only on DAZN, Sky Sport and Sky Calcio (never Sport Italia): nothing else carries it.
+                val carriers = if (found.kind == HighlightKind.SPORT) owners.filter { isSportCarrier(it) } else owners
+                if (carriers.isEmpty()) continue
                 val key = found.kind.name + "|" + (EpgData.normalize(programme.title) ?: continue) + "|" + programme.startMs / 300_000L
                 val existing = merged[key]
                 if (existing == null) {
-                    merged[key] = Candidate(found, programme, owners.toMutableList())
+                    merged[key] = Candidate(found, programme, carriers.toMutableList())
                 } else {
-                    existing.channels += owners
+                    existing.channels += carriers
                 }
             }
         }
@@ -171,6 +174,14 @@ object Highlights {
     /** Channels the viewer wants first for live sport: DAZN, Sky Sport and Sky Calcio. */
     internal fun isPriorityChannel(channel: Channel): Boolean = clean(channel.name).let { name ->
         "dazn" in name || "sky sport" in name || "sky calcio" in name
+    }
+
+    /** Whether a channel may carry featured sport: DAZN, Sky Sport or Sky Calcio by name or group, and never Sport Italia (any spelling). */
+    internal fun isSportCarrier(channel: Channel): Boolean {
+        val name = clean(channel.name)
+        if (name.replace(" ", "").contains("sportitalia")) return false
+        val padded = " $name ${clean(channel.group.orEmpty())} "
+        return "dazn" in padded || "sky sport" in padded || "sky calcio" in padded
     }
 
     /** Channels of the big film, series and show platforms (Sky Cinema, Sky Atlantic, Sky Serie, Sky Uno, HBO...). */
