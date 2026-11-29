@@ -1,5 +1,11 @@
 package dev.red74.prismplayer.ui
 
+import androidx.compose.foundation.focusable
+import androidx.compose.ui.focus.FocusRequester
+import androidx.compose.ui.focus.focusRequester
+import androidx.compose.ui.input.key.KeyEventType
+import androidx.compose.ui.input.key.onPreviewKeyEvent
+import androidx.compose.ui.input.key.type
 import android.media.MediaPlayer
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
@@ -190,7 +196,23 @@ fun BlackHoleClosing(onFinished: () -> Unit) {
         }
     }
 
-    Canvas(Modifier.fillMaxSize().background(Color.Black)) {
+    // Any key ends the scene at once (Back arrives through the exit screen's handler).
+    val keys = remember { FocusRequester() }
+    LaunchedEffect(Unit) {
+        withFrameNanos { }
+        runCatching { keys.requestFocus() }
+    }
+    Canvas(
+        Modifier
+            .fillMaxSize()
+            .background(Color.Black)
+            .focusRequester(keys)
+            .onPreviewKeyEvent {
+                if (it.type == KeyEventType.KeyDown) done()
+                true
+            }
+            .focusable(),
+    ) {
         if (!loaded) return@Canvas
         val swallowed = state[0]?.takeIf { it.width == size.width.roundToInt() && it.height == size.height.roundToInt() }
             ?: prepare(images).also { state[0] = it }

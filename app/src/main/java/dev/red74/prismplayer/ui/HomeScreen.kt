@@ -1,6 +1,7 @@
 package dev.red74.prismplayer.ui
 
 import androidx.compose.animation.AnimatedContent
+import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.Spring
 import androidx.compose.animation.core.spring
 import androidx.compose.animation.core.tween
@@ -38,9 +39,9 @@ import androidx.compose.runtime.remember
 import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.focus.onFocusChanged
 import androidx.compose.runtime.setValue
-import androidx.compose.runtime.withFrameNanos
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
@@ -49,7 +50,6 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import dev.red74.prismplayer.Notice
 import dev.red74.prismplayer.R
-import dev.red74.prismplayer.data.ParentalPin
 import dev.red74.prismplayer.data.PlaylistStatus
 import dev.red74.prismplayer.data.SavedPlaylist
 import kotlinx.coroutines.delay
@@ -67,32 +67,31 @@ fun HomeScreen(
     onDelete: (String) -> Unit,
     onAddUrl: () -> Unit,
     onPair: () -> Unit,
-    onUpdates: () -> Unit,
-    onCheckUpdates: () -> Unit,
     onShortcuts: () -> Unit,
     onRemoved: () -> Unit,
-    onPin: () -> Unit,
-    onAppearance: () -> Unit,
+    onSettings: () -> Unit,
     onNoticeShown: () -> Unit,
 ) {
-    val firstFocus = remember { FocusRequester() }
+    // The cursor starts on the first playlist (watching is why the app is opened) or, with none, on "Add".
+    val addFocus = remember { FocusRequester() }
+    val firstPlaylistFocus = remember { FocusRequester() }
     val listFocus = remember { FocusRequester() }
     // Between the menu and the playlists the cursor returns to the item it left, on either side.
     val menuMemory = remember { ReturnFocus() }
     val listMemory = remember { ReturnFocus() }
-    var muted by remember { mutableStateOf(UiSounds.muted) }
     val menuScroll = rememberScrollState()
-    RequestFocusOnEnter(firstFocus)
+    RequestFocusOnEnter(if (playlists.isEmpty()) addFocus else firstPlaylistFocus)
     // Two levels side by side: the menu and the playlists. Back from the playlists goes to the menu.
     var listFocused by remember { mutableStateOf(false) }
     androidx.activity.compose.BackHandler(enabled = listFocused) {
         UiSounds.play(UiSounds.Kind.BACK)
-        runCatching { (menuMemory.target() ?: firstFocus).requestFocus() }
+        runCatching { (menuMemory.target() ?: addFocus).requestFocus() }
     }
 
     LaunchedEffect(notice) {
         if (notice != null) {
-            delay(3_000)
+            // Errors carry advice to read from the sofa; confirmations only need a glance.
+            delay(if (notice.isError) ERROR_NOTICE_MS else NOTICE_MS)
             onNoticeShown()
         }
     }
@@ -134,79 +133,24 @@ fun HomeScreen(
                         color = PrismColors.TextSecondary,
                     )
                     Spacer(Modifier.height(12.dp))
-                    // Language chips (the app restarts its window in the chosen language) and the colour page.
-                    val context = androidx.compose.ui.platform.LocalContext.current
-                    val language = remember { Appearance.currentLanguage(context) }
-                    val languageFocus = remember { mapOf("it" to FocusRequester(), "en" to FocusRequester(), "fr" to FocusRequester()) }
-                    LaunchedEffect(Unit) {
-                        // After a language change the window restarts: the cursor returns to the chosen language.
-                        val code = Appearance.languageToFocus ?: return@LaunchedEffect
-                        Appearance.languageToFocus = null
-                        // Other first-focus requests of the new window land in the first frames: ask again for a few
-                        // frames so the chosen language (Italian, English or French alike) is the one that keeps the cursor.
-                        repeat(12) {
-                            withFrameNanos { }
-                            runCatching { languageFocus[code]?.requestFocus() }
-                            // Keep the menu at its top so the title stays visible (the languages sit right under it).
-                            menuScroll.scrollTo(0)
-                        }
-                    }
-                    // Fixed-height row (taller than the lifted circles) that never asks the menu to scroll when the
-                    // cursor moves inside it: the left panel stays perfectly still between the languages and Aspetto.
-                    Row(
-                        Modifier.stillRow(),
-                        horizontalArrangement = Arrangement.spacedBy(8.dp),
-                        verticalAlignment = Alignment.CenterVertically,
-                    ) {
-                        for (code in Appearance.languages) {
-                            LanguageChip(
-                                focusRequester = languageFocus[code],
-                                modifier = Modifier.returnItem(menuMemory, FLAG_IDS.getValue(code)),
-                                language = code,
-                                selected = language == code,
-                                onClick = {
-                                    if (code != language) {
-                                        Appearance.saveLanguage(context, code)
-                                        Appearance.languageToFocus = code
-                                        (context as? android.app.Activity)?.recreate()
-                                    }
-                                },
-                            )
-                        }
-                        GlassButton(
-                            text = stringResource(R.string.action_appearance),
-                            onClick = onAppearance,
-                            modifier = Modifier.weight(1f).focusMemory("appearance").returnItem(menuMemory, 2),
-                        )
-                    }
-                    Spacer(Modifier.height(8.dp))
-                    GlassButton(
-                        text = stringResource(R.string.action_check_updates),
-                        onClick = onCheckUpdates,
-                        modifier = Modifier.fillMaxWidth().focusMemory("check_updates").returnItem(menuMemory, 3),
-                        // At start the cursor sits on the first, top item of the menu.
-                        focusRequester = firstFocus,
-                    )
-                    GlassButton(
-                        text = stringResource(R.string.action_updates),
-                        onClick = onUpdates,
-                        modifier = Modifier.fillMaxWidth().focusMemory("updates").returnItem(menuMemory, 4),
-                    )
+                    // What to do with the playlists first; everything about the app itself lives in Settings.
                     GlassButton(
                         text = stringResource(R.string.action_add_url),
                         onClick = onAddUrl,
-                        modifier = Modifier.fillMaxWidth().focusMemory("add").returnItem(menuMemory, 5),
+                        emphasized = playlists.isEmpty(),
+                        modifier = Modifier.fillMaxWidth().testTag("add_url").focusMemory("add").returnItem(menuMemory, 0),
+                        focusRequester = addFocus,
                     )
                     GlassButton(
                         text = stringResource(R.string.action_pair),
                         onClick = onPair,
-                        modifier = Modifier.fillMaxWidth().focusMemory("pair").returnItem(menuMemory, 6),
+                        modifier = Modifier.fillMaxWidth().focusMemory("pair").returnItem(menuMemory, 1),
                     )
                     if (playlists.isNotEmpty()) {
                         GlassButton(
                             text = stringResource(R.string.action_verify_lists),
                             onClick = onVerifyLists,
-                            modifier = Modifier.fillMaxWidth().focusMemory("verify_all").returnItem(menuMemory, 7),
+                            modifier = Modifier.fillMaxWidth().focusMemory("verify_all").returnItem(menuMemory, 2),
                         )
                     }
                     if (playlists.isNotEmpty() || removedCount > 0) {
@@ -216,28 +160,19 @@ fun HomeScreen(
                             subtitle = if (removedCount > 0) stringResource(R.string.removed_count, removedCount)
                             else stringResource(R.string.removed_none),
                             onClick = onRemoved,
-                            modifier = Modifier.fillMaxWidth().focusMemory("removed").returnItem(menuMemory, 8),
+                            modifier = Modifier.fillMaxWidth().focusMemory("removed").returnItem(menuMemory, 3),
                         )
                     }
                     GlassButton(
                         text = stringResource(R.string.action_shortcuts),
                         onClick = onShortcuts,
-                        modifier = Modifier.fillMaxWidth().focusMemory("shortcuts").returnItem(menuMemory, 9),
+                        modifier = Modifier.fillMaxWidth().focusMemory("shortcuts").returnItem(menuMemory, 4),
                     )
                     GlassButton(
-                        text = stringResource(R.string.action_pin),
-                        subtitle = stringResource(if (ParentalPin.isSet) R.string.pin_on else R.string.pin_off),
-                        onClick = onPin,
-                        modifier = Modifier.fillMaxWidth().focusMemory("pin").returnItem(menuMemory, 10),
-                    )
-                    GlassButton(
-                        text = stringResource(if (muted) R.string.sound_off else R.string.sound_on),
-                        onClick = {
-                            muted = !muted
-                            UiSounds.setMuted(muted)
-                            if (!muted) UiSounds.play(UiSounds.Kind.SELECT)
-                        },
-                        modifier = Modifier.fillMaxWidth().focusMemory("sound").returnItem(menuMemory, 11),
+                        text = stringResource(R.string.action_settings),
+                        subtitle = stringResource(R.string.settings_hint),
+                        onClick = onSettings,
+                        modifier = Modifier.fillMaxWidth().focusMemory("settings").returnItem(menuMemory, 5),
                     )
                 }
             }
@@ -279,6 +214,7 @@ fun HomeScreen(
                                 memory = listMemory,
                                 index = index,
                                 playlist = playlist,
+                                focusRequester = if (index == 0) firstPlaylistFocus else null,
                                 checking = playlist.id in verifying,
                                 onOpen = { onOpen(playlist.id) },
                                 onVerify = { onVerify(playlist.id) },
@@ -337,6 +273,7 @@ private fun PlaylistRow(
     index: Int,
     playlist: SavedPlaylist,
     checking: Boolean,
+    focusRequester: FocusRequester? = null,
     onOpen: () -> Unit,
     onVerify: () -> Unit,
     onDelete: () -> Unit,
@@ -376,8 +313,15 @@ private fun PlaylistRow(
     }
     androidx.activity.compose.BackHandler(enabled = confirming) { confirming = false }
 
+    // Delete is rare: it shows only on the row that has the cursor. Its place stays reserved, so the row never shifts.
+    var rowFocused by remember { mutableStateOf(false) }
+    val deleteAlpha by animateFloatAsState(
+        targetValue = if (rowFocused || confirming) 1f else 0f,
+        animationSpec = tween(if (rowFocused) 160 else 220),
+        label = "deleteAlpha",
+    )
     Row(
-        modifier.fillMaxWidth(),
+        modifier.fillMaxWidth().onFocusChanged { rowFocused = it.hasFocus },
         horizontalArrangement = Arrangement.spacedBy(14.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
@@ -387,7 +331,8 @@ private fun PlaylistRow(
             subtitleColor = statusColor,
             tint = if (failed) PrismColors.Danger else null,
             onClick = onOpen,
-            modifier = Modifier.weight(1f).focusMemory("playlist:" + playlist.id).returnItem(memory, index * 3),
+            focusRequester = focusRequester,
+            modifier = Modifier.weight(1f).testTag("open:" + playlist.id).focusMemory("playlist:" + playlist.id).returnItem(memory, index * 3),
         )
         if (playlist.status != PlaylistStatus.OK && !checking) {
             GlassButton(
@@ -418,7 +363,10 @@ private fun PlaylistRow(
                 text = stringResource(R.string.action_delete),
                 onClick = { confirming = true },
                 focusRequester = deleteFocus,
-                modifier = Modifier.testTag("delete:" + playlist.id).returnItem(memory, index * 3 + 2),
+                modifier = Modifier
+                    .graphicsLayer { alpha = deleteAlpha }
+                    .testTag("delete:" + playlist.id)
+                    .returnItem(memory, index * 3 + 2),
             )
         }
     }
@@ -435,5 +383,6 @@ private object NoScrollResponder : BringIntoViewResponder {
     override suspend fun bringChildIntoView(localRect: () -> Rect?) {}
 }
 
-/** Cursor-memory ids of the language chips in the Home menu (the other menu items use 2 to 10). */
-private val FLAG_IDS = mapOf("it" to 0, "en" to 1, "fr" to 11)
+/** How long a confirmation stays on screen, and an error (longer: it says what to do next). */
+private const val NOTICE_MS = 3_000L
+private const val ERROR_NOTICE_MS = 8_000L
