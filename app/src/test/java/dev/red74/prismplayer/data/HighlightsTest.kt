@@ -315,4 +315,27 @@ class HighlightsTest {
         assertEquals(null, HighlightEvent(HighlightKind.SPORT, "B", null, now, now, 10, listOf(sky)).progress(now))
         assertEquals(0, e.minutesSinceStart(now - 40 * 60_000L))
     }
+
+    @Test
+    fun sportIsOnlyOnDaznAndSkyNeverSportItalia() {
+        val names = listOf("SPORTITALIA", "Sport Italia HD", "Sport Italia Plus", "Sport-Italia 2", "SportItalia SD")
+        val bad = names.mapIndexed { i, n -> Channel(n, "http://x/b$i", "Sport", tvgId = "b$i") }
+        val guide = bad.associate { it.tvgId!! to listOf(programme("Serie A: Inter - Juventus", 2.0, 120)) }
+        assertTrue(build(guide, *bad.toTypedArray()).events(HighlightKind.SPORT).isEmpty())
+        assertTrue(!Highlights.isSportCarrier(Channel("Rai 1", "http://x/r", "Sport")))
+        // a Sport Italia name wins even inside a DAZN group
+        assertTrue(!Highlights.isSportCarrier(Channel("Sport Italia", "http://x/g", "DAZN")))
+        assertTrue(Highlights.isSportCarrier(Channel("Canale 7", "http://x/h", "DAZN")))
+        assertTrue(Highlights.isSportCarrier(Channel("Sky Calcio 1", "http://x/c", "Sport")))
+    }
+
+    @Test
+    fun theSameMatchOnSportItaliaAndDaznKeepsOnlyDazn() {
+        val si = Channel("Sport Italia HD", "http://x/si", "Sport", tvgId = "si")
+        val event = build(
+            mapOf("si" to listOf(programme("Inter - Juventus", 2.0, 120)), "d1" to listOf(programme("Inter - Juventus", 2.0, 120))),
+            si, dazn,
+        ).events(HighlightKind.SPORT).single()
+        assertEquals(listOf("DAZN 1"), event.channels.map { it.name })
+    }
 }
