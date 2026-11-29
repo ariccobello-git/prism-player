@@ -25,11 +25,14 @@ class HomeStartTest {
 
     private fun show(playlists: List<SavedPlaylist>) {
         rule.setContent {
-            HomeScreen(
-                playlists = playlists, verifying = emptySet(), removedCount = 0, notice = null,
-                onOpen = {}, onVerify = {}, onVerifyLists = {}, onDelete = {}, onAddUrl = {}, onPair = {},
-                onShortcuts = {}, onRemoved = {}, onSettings = {}, onNoticeShown = {},
-            )
+            // A fresh cursor memory: the default one is shared by every test in the process.
+            androidx.compose.runtime.CompositionLocalProvider(LocalFocusMemory provides FocusMemory()) {
+                HomeScreen(
+                    playlists = playlists, verifying = emptySet(), removedCount = 0, notice = null,
+                    onOpen = {}, onVerify = {}, onVerifyLists = {}, onDelete = {}, onAddUrl = {}, onPair = {},
+                    onShortcuts = {}, onRemoved = {}, onSettings = {}, onNoticeShown = {},
+                )
+            }
         }
         rule.mainClock.advanceTimeBy(500)
         rule.waitForIdle()

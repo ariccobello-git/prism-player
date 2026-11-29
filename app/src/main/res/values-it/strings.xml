@@ -359,6 +359,5 @@
     <string name="buffer_off">Disattivo (automatico: aspetta di più solo dopo vari arresti). Premi OK per aspettare sempre di più: meno interruzioni con una linea debole.</string>
     <string name="action_settings">Impostazioni</string>
     <string name="settings_title">Impostazioni</string>
-    <string name="settings_hint">Lingua, aspetto, aggiornamenti, PIN e suoni</string>
     <string name="settings_updates_hint">Versioni dell\'app e del motore video, decoder della TV</string>
 </resources>

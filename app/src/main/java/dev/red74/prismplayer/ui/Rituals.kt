@@ -2,6 +2,7 @@ package dev.red74.prismplayer.ui
 
 import android.content.Context
 import android.provider.Settings
+import androidx.core.content.edit
 import dev.red74.prismplayer.BuildConfig
 
 /**
@@ -26,7 +27,7 @@ internal object Rituals {
         if (animationsOff(context)) return false
         val prefs = runCatching { context.getSharedPreferences(PREFS, Context.MODE_PRIVATE) }.getOrNull() ?: return true
         if (prefs.getString(KEY_INTRO_SEEN, null) == build) return false
-        runCatching { prefs.edit().putString(KEY_INTRO_SEEN, build).apply() }
+        runCatching { prefs.edit { putString(KEY_INTRO_SEEN, build) } }
         return true
     }
 }

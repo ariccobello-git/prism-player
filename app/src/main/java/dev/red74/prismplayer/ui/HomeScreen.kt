@@ -80,7 +80,8 @@ fun HomeScreen(
     val menuMemory = remember { ReturnFocus() }
     val listMemory = remember { ReturnFocus() }
     val menuScroll = rememberScrollState()
-    RequestFocusOnEnter(if (playlists.isEmpty()) addFocus else firstPlaylistFocus)
+    // The list composes its rows a frame later than the menu: ask until the first row is there.
+    LaunchedEffect(Unit) { (if (playlists.isEmpty()) addFocus else firstPlaylistFocus).requestWhenReady() }
     // Two levels side by side: the menu and the playlists. Back from the playlists goes to the menu.
     var listFocused by remember { mutableStateOf(false) }
     androidx.activity.compose.BackHandler(enabled = listFocused) {
@@ -117,22 +118,25 @@ fun HomeScreen(
                         .returnSection(androidx.compose.ui.focus.FocusDirection.Right to listMemory),
                     verticalArrangement = Arrangement.spacedBy(14.dp),
                 ) {
-                    PrismText(
-                        text = stringResource(R.string.app_name),
-                        size = 46.sp,
-                        weight = FontWeight.Bold,
-                    )
-                    PrismText(
-                        text = stringResource(R.string.built_by),
-                        size = 20.sp,
-                        color = PrismColors.Accent,
-                    )
-                    PrismText(
-                        text = stringResource(R.string.home_tagline),
-                        size = 18.sp,
-                        color = PrismColors.TextSecondary,
-                    )
-                    Spacer(Modifier.height(12.dp))
+                    // Name, signature and tagline read as one block, set apart from the actions below.
+                    Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                        PrismText(
+                            text = stringResource(R.string.app_name),
+                            size = 46.sp,
+                            weight = FontWeight.Bold,
+                        )
+                        PrismText(
+                            text = stringResource(R.string.built_by),
+                            size = 20.sp,
+                            color = PrismColors.Accent,
+                        )
+                        PrismText(
+                            text = stringResource(R.string.home_tagline),
+                            size = 18.sp,
+                            color = PrismColors.TextSecondary,
+                        )
+                    }
+                    Spacer(Modifier.height(10.dp))
                     // What to do with the playlists first; everything about the app itself lives in Settings.
                     GlassButton(
                         text = stringResource(R.string.action_add_url),
@@ -146,13 +150,6 @@ fun HomeScreen(
                         onClick = onPair,
                         modifier = Modifier.fillMaxWidth().focusMemory("pair").returnItem(menuMemory, 1),
                     )
-                    if (playlists.isNotEmpty()) {
-                        GlassButton(
-                            text = stringResource(R.string.action_verify_lists),
-                            onClick = onVerifyLists,
-                            modifier = Modifier.fillMaxWidth().focusMemory("verify_all").returnItem(menuMemory, 2),
-                        )
-                    }
                     if (playlists.isNotEmpty() || removedCount > 0) {
                         // Right after the check of the lists: what their renewals took away (kept 7 days).
                         GlassButton(
@@ -160,19 +157,18 @@ fun HomeScreen(
                             subtitle = if (removedCount > 0) stringResource(R.string.removed_count, removedCount)
                             else stringResource(R.string.removed_none),
                             onClick = onRemoved,
-                            modifier = Modifier.fillMaxWidth().focusMemory("removed").returnItem(menuMemory, 3),
+                            modifier = Modifier.fillMaxWidth().focusMemory("removed").returnItem(menuMemory, 2),
                         )
                     }
                     GlassButton(
                         text = stringResource(R.string.action_shortcuts),
                         onClick = onShortcuts,
-                        modifier = Modifier.fillMaxWidth().focusMemory("shortcuts").returnItem(menuMemory, 4),
+                        modifier = Modifier.fillMaxWidth().focusMemory("shortcuts").returnItem(menuMemory, 3),
                     )
                     GlassButton(
                         text = stringResource(R.string.action_settings),
-                        subtitle = stringResource(R.string.settings_hint),
                         onClick = onSettings,
-                        modifier = Modifier.fillMaxWidth().focusMemory("settings").returnItem(menuMemory, 5),
+                        modifier = Modifier.fillMaxWidth().focusMemory("settings").returnItem(menuMemory, 4),
                     )
                 }
             }
@@ -193,11 +189,26 @@ fun HomeScreen(
                     verticalArrangement = Arrangement.spacedBy(14.dp),
                 ) {
                     item {
-                        PrismText(
-                            text = stringResource(R.string.playlists_title),
-                            size = 28.sp,
-                            weight = FontWeight.SemiBold,
-                        )
+                        // Checking the lists belongs with the lists: it sits beside their title.
+                        Row(
+                            Modifier.fillMaxWidth(),
+                            horizontalArrangement = Arrangement.spacedBy(14.dp),
+                            verticalAlignment = Alignment.CenterVertically,
+                        ) {
+                            PrismText(
+                                text = stringResource(R.string.playlists_title),
+                                size = 28.sp,
+                                weight = FontWeight.SemiBold,
+                                modifier = Modifier.weight(1f),
+                            )
+                            if (playlists.isNotEmpty()) {
+                                GlassButton(
+                                    text = stringResource(R.string.action_verify_lists),
+                                    onClick = onVerifyLists,
+                                    modifier = Modifier.testTag("verify_all").focusMemory("verify_all"),
+                                )
+                            }
+                        }
                     }
                     if (playlists.isEmpty()) {
                         item {
