@@ -82,6 +82,7 @@
     <string name="verify_select_all">Select all</string>
     <string name="verify_select_none">Select none</string>
     <string name="verify_start">Verify %1$d</string>
+    <string name="verify_start_none">Verify</string>
     <string name="verify_pick_hint">Pick one or more lists, then start the check.</string>
     <string name="notice_verify_ok">Playlist verified</string>
     <string name="notice_verify_failed">Check failed. If the list needs a VPN, turn it on and try again.</string>

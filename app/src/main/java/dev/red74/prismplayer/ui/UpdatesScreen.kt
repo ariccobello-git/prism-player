@@ -48,7 +48,7 @@ fun UpdatesScreen(onBack: () -> Unit) {
     val rows = remember { ReturnFocus() }
 
     PrismBackground {
-        GlassPanel(Modifier.fillMaxSize().padding(32.dp)) {
+        GlassPanel(Modifier.fillMaxSize().padding(PagePanelPadding)) {
             Column(Modifier.fillMaxSize().padding(24.dp), verticalArrangement = Arrangement.spacedBy(14.dp)) {
                 Row(Modifier.returnSection(androidx.compose.ui.focus.FocusDirection.Down to rows), horizontalArrangement = Arrangement.spacedBy(20.dp), verticalAlignment = Alignment.CenterVertically) {
                     GlassButton(text = stringResource(R.string.action_back), onClick = onBack)

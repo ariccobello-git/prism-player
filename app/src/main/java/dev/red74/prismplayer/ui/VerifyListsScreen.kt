@@ -21,6 +21,8 @@ import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.unit.sp
 import dev.red74.prismplayer.R
 import dev.red74.prismplayer.data.SavedPlaylist
@@ -33,13 +35,14 @@ import dev.red74.prismplayer.data.SavedPlaylist
 fun VerifyListsScreen(playlists: List<SavedPlaylist>, onStart: (Set<String>) -> Unit, onBack: () -> Unit) {
     var chosen by remember { mutableStateOf(emptySet<String>()) }
     val firstFocus = remember { FocusRequester() }
-    RequestFocusOnEnter(firstFocus)
     val rows = remember { ReturnFocus() }
+    // Choosing comes first: the cursor starts on the first list (on Verify only when there is none).
+    LaunchedEffect(Unit) { (if (playlists.isNotEmpty()) rows.requester(0) else firstFocus).requestWhenReady() }
     // Lists removed while this page is open drop out of the choice.
     val live = chosen.filter { id -> playlists.any { it.id == id } }.toSet()
 
     PrismBackground {
-        GlassPanel(Modifier.fillMaxSize().padding(32.dp)) {
+        GlassPanel(Modifier.fillMaxSize().padding(PagePanelPadding)) {
             Column(Modifier.fillMaxSize().padding(24.dp), verticalArrangement = Arrangement.spacedBy(14.dp)) {
                 Row(
                     Modifier.returnSection(FocusDirection.Down to rows),
@@ -50,11 +53,14 @@ fun VerifyListsScreen(playlists: List<SavedPlaylist>, onStart: (Set<String>) -> 
                     PrismText(text = stringResource(R.string.verify_pick_title), size = 30.sp, weight = FontWeight.Bold)
                 }
                 Row(Modifier.returnSection(FocusDirection.Down to rows), horizontalArrangement = Arrangement.spacedBy(14.dp)) {
+                    // With nothing chosen the button reads plainly and stays dimmed: OK does nothing yet.
                     GlassButton(
-                        text = stringResource(R.string.verify_start, live.size),
+                        text = if (live.isEmpty()) stringResource(R.string.verify_start_none)
+                        else stringResource(R.string.verify_start, live.size),
                         onClick = { if (live.isNotEmpty()) onStart(live) },
                         emphasized = live.isNotEmpty(),
                         focusRequester = firstFocus,
+                        modifier = Modifier.graphicsLayer { alpha = if (live.isEmpty()) DISABLED_ALPHA else 1f },
                     )
                     GlassButton(
                         text = stringResource(R.string.verify_select_all),
@@ -91,3 +97,6 @@ fun VerifyListsScreen(playlists: List<SavedPlaylist>, onStart: (Set<String>) -> 
         }
     }
 }
+
+/** Opacity of a control that cannot act yet (DESIGN.md: "disattivato o non disponibile, opacità ridotta"). */
+private const val DISABLED_ALPHA = 0.45f

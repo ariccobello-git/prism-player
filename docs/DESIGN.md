@@ -47,7 +47,7 @@ Direzione artistica «vetro notturno»: scuro e quieto, il colore della palette 
 - **Nuovi colori solo come token** in `PrismColors`, mai `Color(0x…)` sparsi nelle schermate: così il tema resta uno.
 - **Al massimo due livelli di vetro sovrapposti** (pannello e pulsante). Un terzo livello non si legge più come vetro ma come grigio sporco.
 - **Contrasto.** Il testo primario su vetro è ampiamente leggibile. Il secondario (`#B4BBD6`) va bene per etichette e versione; per testi lunghi o importanti usare il primario. Mai testo `Accent` su riempimento `Accent`.
-- **Margini di sicurezza.** Molti televisori tagliano i bordi dell'immagine. Tenere il contenuto interattivo ad almeno il 5% dai bordi: circa **64 dp ai lati e 36 dp in alto e in basso** sulla tela 1280×720. La versione in basso sta a 8 dp dal bordo: è accettabile perché è un'informazione secondaria, ma su un televisore che taglia molto può sparire (da verificare sulla TV).
+- **Margini di sicurezza.** Molti televisori tagliano i bordi dell'immagine. Tenere il contenuto interattivo ad almeno il 5% dai bordi: circa **64 dp ai lati e 36 dp in alto e in basso** sulla tela 1280×720. La versione in basso sta a 20 dp dal bordo (`VERSION_SAFE_BOTTOM`). Le pagine con un pannello a tutto schermo usano `PagePanelPadding` (40 dp ai lati, 32 in alto, 48 in basso): con i 24 dp interni del pannello i controlli stanno a 64 dp dal bordo e il pannello non copre la versione.
 - **Stati da progettare per ogni elemento nuovo:** a riposo, con il fuoco, premuto (scala 0,96), scelto, disattivato o non disponibile (opacità ridotta, come i contenuti segnati ⊘).
 - **Nuove sezioni** dentro `PrismBackground` (che disegna sfondo e versione) e con `Modifier.depthFocus()` sul gruppo.
 

@@ -320,6 +320,12 @@ private fun grainBrush(): Brush {
 /** Many TVs crop the picture edge: the build label stays inside the ~2.5% safe margin. */
 internal val VERSION_SAFE_BOTTOM = 20.dp
 
+/**
+ * Outer margin of a page-filling glass panel: 40 dp at the sides keeps the controls inside the TV's safe area (with
+ * the panel's own 24 dp, 64 dp from the edge), and 48 dp below keeps the panel clear of the build label.
+ */
+internal val PagePanelPadding = androidx.compose.foundation.layout.PaddingValues(start = 40.dp, top = 32.dp, end = 40.dp, bottom = 48.dp)
+
 @Composable
 fun PrismBackground(
     modifier: Modifier = Modifier,
