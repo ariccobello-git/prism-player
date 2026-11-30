@@ -81,10 +81,18 @@ abstract class LayoutAuditBase {
             HomeScreen(
                 playlists = listOf(list), verifying = emptySet(), removedCount = 0, notice = null,
                 onOpen = {}, onVerify = {}, onVerifyLists = {}, onDelete = {}, onAddUrl = {}, onPair = {},
-                onUpdates = {}, onCheckUpdates = {}, onShortcuts = {}, onRemoved = {}, onPin = {}, onAppearance = {}, onNoticeShown = {},
+                onShortcuts = {}, onRemoved = {}, onSettings = {}, onNoticeShown = {},
             )
         }
         audit("home")
+    }
+
+    @Test
+    fun settingsFitsItsBoxes() {
+        rule.setContent {
+            SettingsScreen(onBack = {}, onAppearance = {}, onCheckUpdates = {}, onUpdates = {}, onPin = {})
+        }
+        audit("settings")
     }
 
     @Test

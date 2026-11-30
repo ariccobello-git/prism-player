@@ -86,18 +86,35 @@ fun SplashScreen(ready: Boolean, onFinished: () -> Unit) {
         value = withContext(Dispatchers.Default) { loadSplashImages(context) }
     }
     val music = remember { arrayOfNulls<MediaPlayer>(1) }
+    /** False after the first opening of this build: the app opens on the resting frame as soon as the lists are ready. */
+    val full = remember { Rituals.takeFullIntro(context) }
     /** "Salta" was pressed: the opening ends as soon as the app data is ready. */
-    val skipped = remember { mutableStateOf(false) }
+    val skipped = remember { mutableStateOf(!full) }
     val skipFocus = remember { FocusRequester() }
 
     // Back is ignored; the opening is skipped only with its own button.
     BackHandler(enabled = true) { }
     LaunchedEffect(Unit) {
+        if (!full) return@LaunchedEffect
         withFrameNanos { }
         runCatching { skipFocus.requestFocus() }
     }
 
     LaunchedEffect(Unit) {
+        if (!full) {
+            // Short opening: the last, still frame of the scene with the name, and the light on the bar until the
+            // lists are ready. No music.
+            val startedAt = withFrameNanos { it }
+            var finished = false
+            while (true) {
+                val now = withFrameNanos { it }
+                clock.floatValue = SPLASH_SECONDS + (now - startedAt) / 1e9f
+                if (!finished && readyNow) {
+                    finished = true
+                    finish()
+                }
+            }
+        }
         // Original synthesized intro (12 s): the prism turns with it, hits at 6 s, rests at 9.2 s, the music fades
         // out with the last frames. It is prepared away from the screen thread so the first frames never stutter.
         val player = withContext(Dispatchers.IO) {
@@ -218,7 +235,7 @@ fun SplashScreen(ready: Boolean, onFinished: () -> Unit) {
                     },
             )
         }
-        GlassButton(
+        if (full) GlassButton(
             text = stringResource(R.string.action_skip_intro),
             onClick = {
                 if (!skipped.value) {

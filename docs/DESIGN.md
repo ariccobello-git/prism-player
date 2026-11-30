@@ -90,7 +90,8 @@ Direzione artistica «vetro notturno»: scuro e quieto, il colore della palette 
 - **Il bianco resta bianco** finché è dentro il vetro: si separa solo dopo l'impatto.
 - **Nessun lampo** più veloce di tre al secondo a piena luminosità (sicurezza per chi è sensibile ai lampeggiamenti). I bagliori attuali sono a 0,55 s di distanza: va bene.
 - **Il prisma si ferma sempre nella stessa posizione**, così l'ultima immagine è sempre la stessa e collega bene alla Home.
-- Lo splash non si può saltare (Indietro è ignorato) ed è lungo quanto la musica.
+- Lo splash completo si vede una volta per ogni versione installata (`ui/Rituals.kt`); poi l'app parte dall'ultimo frame, fermo e senza musica, appena le liste sono pronte. Indietro è ignorato; durante lo splash completo lo interrompe solo il pulsante **Salta**. Con la scala animazioni di sistema a 0 non c'è splash completo.
+- La chiusura (buco nero) si interrompe con qualunque tasto e chiude subito l'app; con la scala animazioni a 0 l'app si chiude senza scena.
 
 ### Miglioramenti consigliati
 
@@ -131,7 +132,7 @@ Lo spostamento parziale (1/3 invece dell'intera larghezza) è una scelta giusta 
 4. **Uscita e conferme come pannello che sale.** La schermata «Chiudere l'app?» e le future conferme salgono dal basso; la schermata dietro resta visibile, scurita e ridotta a circa 0,95 (come i fogli di iOS), invece di essere sostituita.
 5. **Niente input sulla schermata che esce.** Durante `AnimatedContent` le due schermate esistono insieme per qualche centinaio di millisecondi: un tasto premuto in quel momento può spostare il fuoco su quella che sta uscendo. La schermata in uscita non deve poter ricevere il fuoco, e la richiesta di fuoco della nuova va fatta quando è in posizione (oggi si aspetta un frame con `withFrameNanos`, e funziona; mantenerlo nelle schermate nuove).
 6. **Continuità tra griglia e scheda** (da provare, costoso). Compose 1.7 offre `SharedTransitionLayout` per far crescere la locandina dalla griglia fino alla scheda del film. È l'effetto più «iOS» possibile, ma è sperimentale e pesante: va misurato sulla stick prima di adottarlo.
-7. **Rispettare la scala animazioni di sistema.** Chi riduce le animazioni nelle impostazioni della TV deve ottenere dissolvenze brevi, non un'app rotta. Lo splash è l'unico caso delicato (vedi sopra).
+7. **Rispettare la scala animazioni di sistema.** Chi riduce le animazioni nelle impostazioni della TV deve ottenere dissolvenze brevi, non un'app rotta. Lo splash è l'unico caso delicato (vedi sopra). Fatto per splash e chiusura (`Rituals.animationsOff`); il resto delle transizioni segue già la scala di sistema perché usa le animazioni di Compose.
 8. **Solo trasformazioni e opacità.** Animare scala, posizione e opacità con `graphicsLayer`; mai larghezza, altezza o padding, che costringono a ricalcolare l'impaginazione a ogni frame e sulla stick fanno perdere fotogrammi.
 
 ---

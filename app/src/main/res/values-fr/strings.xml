@@ -357,4 +357,7 @@
     <string name="buffer_title">Lecture plus stable</string>
     <string name="buffer_on">Activé : le lecteur attend plus longtemps au démarrage et après un arrêt, l’image s’arrête moins. OK pour désactiver.</string>
     <string name="buffer_off">Désactivé (automatique : il attend plus seulement après plusieurs arrêts). OK pour toujours attendre plus : moins de coupures sur une ligne faible.</string>
+    <string name="action_settings">Réglages</string>
+    <string name="settings_title">Réglages</string>
+    <string name="settings_updates_hint">Versions de l’app et du moteur vidéo, décodeurs du téléviseur</string>
 </resources>

@@ -49,6 +49,7 @@ import dev.red74.prismplayer.ui.UiSounds
 
 private sealed interface Screen {
     data object Home : Screen
+    data object Settings : Screen
     data object Import : Screen
     data object Pair : Screen
     data object Updates : Screen
@@ -104,7 +105,11 @@ private fun PrismNavigation(
     /** True when the app closes for inactivity: the exit screen starts already closing, with its music. */
     var idleClose by remember { mutableStateOf(false) }
     var forward by remember { mutableStateOf(true) }
-    val stack = remember { mutableStateListOf<Screen>(Screen.Home) }
+    // A language change restarts the window: it opens again on Settings, where the language was chosen.
+    val stack = remember {
+        if (dev.red74.prismplayer.ui.Appearance.languageToFocus != null) mutableStateListOf(Screen.Home, Screen.Settings)
+        else mutableStateListOf<Screen>(Screen.Home)
+    }
 
     fun push(screen: Screen) {
         UiSounds.play(UiSounds.Kind.FORWARD)
@@ -154,11 +159,7 @@ private fun PrismNavigation(
     LaunchedEffect(current) { UiSounds.enabled = current !is Screen.Player }
     DisposableEffect(Unit) { onDispose { UiSounds.enabled = false } }
     LaunchedEffect(notice) {
-        when (notice) {
-            null -> Unit
-            Notice.SAVE_FAILED, Notice.DUPLICATE, Notice.VERIFY_FAILED, Notice.VERIFY_SOME_FAILED -> UiSounds.play(UiSounds.Kind.ERROR)
-            else -> UiSounds.play(UiSounds.Kind.SELECT)
-        }
+        notice?.let { UiSounds.play(if (it.isError) UiSounds.Kind.ERROR else UiSounds.Kind.SELECT) }
     }
     // The update check runs at every start, during the opening (see AppViewModel). When it finds a newer version,
     // the "Update?" card opens over the home page as soon as it appears.
@@ -288,16 +289,21 @@ private fun PrismNavigation(
                 onDelete = viewModel::removePlaylist,
                 onAddUrl = { push(Screen.Import) },
                 onPair = { push(Screen.Pair) },
-                onUpdates = { push(Screen.Updates) },
+                onShortcuts = { push(Screen.Shortcuts) },
+                onRemoved = { push(Screen.Removed) },
+                onSettings = { push(Screen.Settings) },
+                onNoticeShown = viewModel::clearNotice,
+            )
+
+            Screen.Settings -> dev.red74.prismplayer.ui.SettingsScreen(
+                onBack = ::pop,
+                onAppearance = { push(Screen.Appearance) },
                 onCheckUpdates = {
                     viewModel.checkForUpdate()
                     push(Screen.AppUpdate)
                 },
-                onShortcuts = { push(Screen.Shortcuts) },
-                onRemoved = { push(Screen.Removed) },
+                onUpdates = { push(Screen.Updates) },
                 onPin = { push(Screen.Pin) },
-                onAppearance = { push(Screen.Appearance) },
-                onNoticeShown = viewModel::clearNotice,
             )
 
             Screen.Exit -> ExitScreen(
@@ -460,6 +466,7 @@ private fun PrismNavigation(
 /** One name per kind of screen, for [dev.red74.prismplayer.ui.FocusMemory]. */
 private fun screenKey(screen: Screen): String = when (screen) {
     Screen.Home -> "home"
+    Screen.Settings -> "settings"
     Screen.Import -> "import"
     Screen.Pair -> "pair"
     Screen.Updates -> "updates"

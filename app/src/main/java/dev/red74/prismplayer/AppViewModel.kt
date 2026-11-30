@@ -64,9 +64,9 @@ import kotlinx.coroutines.withContext
 import kotlinx.coroutines.withTimeoutOrNull
 import org.xmlpull.v1.XmlPullParser
 
-enum class Notice {
-    ADDED, REMOVED, PAIRED, SAVE_FAILED, DUPLICATE,
-    VERIFY_OK, VERIFY_FAILED, VERIFY_ALL_OK, VERIFY_SOME_FAILED,
+enum class Notice(val isError: Boolean = false) {
+    ADDED, REMOVED, PAIRED, SAVE_FAILED(isError = true), DUPLICATE(isError = true),
+    VERIFY_OK, VERIFY_FAILED(isError = true), VERIFY_ALL_OK, VERIFY_SOME_FAILED(isError = true),
     UPDATE_ENGINE,
 }
 

@@ -357,4 +357,7 @@
     <string name="buffer_title">Steadier playback</string>
     <string name="buffer_on">On: the player waits longer before starting and after a stop, so the picture stops less. Press OK to turn off.</string>
     <string name="buffer_off">Off (automatic: it waits longer only after several stops). Press OK to always wait longer: fewer interruptions on a weak line.</string>
+    <string name="action_settings">Settings</string>
+    <string name="settings_title">Settings</string>
+    <string name="settings_updates_hint">App and video engine versions, TV decoders</string>
 </resources>
