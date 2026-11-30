@@ -285,7 +285,7 @@ private fun LibraryContent(
         GlassPanel(
             Modifier
                 .fillMaxSize()
-                .padding(32.dp),
+                .padding(PagePanelPadding),
         ) {
             Column(
                 Modifier

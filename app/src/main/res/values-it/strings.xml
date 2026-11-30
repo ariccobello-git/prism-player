@@ -82,6 +82,7 @@
     <string name="verify_select_all">Seleziona tutte</string>
     <string name="verify_select_none">Nessuna</string>
     <string name="verify_start">Verifica %1$d</string>
+    <string name="verify_start_none">Verifica</string>
     <string name="verify_pick_hint">Scegli una o più liste, poi avvia la verifica.</string>
     <string name="notice_verify_ok">Lista verificata</string>
     <string name="notice_verify_failed">Verifica non riuscita. Se la lista richiede la VPN, attivala e riprova.</string>
