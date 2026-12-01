@@ -1470,8 +1470,8 @@ private fun MovieDetail(
     val facts = remember(info.second?.meta) { FilmFacts.of(info.second?.meta.orEmpty()) }
     // Cinematic film page (docs/SCHEDA-STILE.md): the poster is the material behind the panel (drawn in LibraryContent),
     // the title and the facts lead, the sharp poster comes in on the right. Focus order and buttons are the same as before.
+    // No ambient glow here: the poster material behind the panel already carries the film's colour.
     Box(Modifier.fillMaxSize()) {
-    AmbientBackdrop(movie.logo)
     Row(Modifier.fillMaxSize().confineFocus(), horizontalArrangement = Arrangement.spacedBy(48.dp), verticalAlignment = Alignment.CenterVertically) {
         Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(14.dp)) {
             val line = listOfNotNull(movie.group?.takeIf { it.isNotBlank() }, facts.genre).joinToString("  ·  ")
@@ -1509,7 +1509,7 @@ private fun MovieDetail(
             point?.let { ProgressLine(it.fraction, Modifier.width(320.dp)) }
             Box(Modifier.widthIn(max = 640.dp)) { PlotText(info.first, info.second?.plot, maxLines = 5) }
         }
-        Poster(movie.logo, Modifier.width(272.dp).aspectRatio(2f / 3f).expandsIn())
+        Poster(movie.logo, Modifier.fillMaxHeight(0.94f).aspectRatio(2f / 3f, matchHeightConstraintsFirst = true).expandsIn())
     }
     }
 }
