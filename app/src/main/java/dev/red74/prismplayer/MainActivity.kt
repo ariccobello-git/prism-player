@@ -10,6 +10,7 @@ import dev.red74.prismplayer.data.WatchNext
 import dev.red74.prismplayer.ui.IdleExit
 import dev.red74.prismplayer.ui.PrismTheme
 import dev.red74.prismplayer.ui.UiSounds
+import dev.red74.prismplayer.tv.ExitPulse
 
 class MainActivity : ComponentActivity() {
     override fun attachBaseContext(newBase: android.content.Context) {
@@ -64,6 +65,13 @@ class MainActivity : ComponentActivity() {
         super.onPause()
     }
 
+    override fun onStop() {
+        super.onStop()
+        // The app held the screen on for as long as it was open; the system's inactivity timer (standby, screensaver)
+        // would still count from the last key press, possibly hours ago. Restart it as the app leaves.
+        ExitPulse.fire(this)
+    }
+
     private val notificationPermission =
         registerForActivityResult(androidx.activity.result.contract.ActivityResultContracts.RequestPermission()) { }
 
@@ -102,6 +110,7 @@ class MainActivity : ComponentActivity() {
 
     override fun onDestroy() {
         if (current?.get() === this) {
+            window.clearFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON)
             current = null
             UiSounds.enabled = false
         }
