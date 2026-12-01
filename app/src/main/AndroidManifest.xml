@@ -4,6 +4,8 @@
 
     <!-- Network: playlists are fetched over the network and the pairing page is served on the LAN. -->
     <uses-permission android:name="android.permission.INTERNET" />
+    <!-- Leaving the app: a one-second screen hold that restarts the system's inactivity timer (see ExitPulse). -->
+    <uses-permission android:name="android.permission.WAKE_LOCK" />
     <!-- In-app updates: after the user says yes, the APK downloaded from the app's GitHub releases is handed to
          Android's own installer, which asks for confirmation. -->
     <uses-permission android:name="android.permission.REQUEST_INSTALL_PACKAGES" />
