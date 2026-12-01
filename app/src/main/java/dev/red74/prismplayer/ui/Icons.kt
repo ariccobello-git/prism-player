@@ -10,6 +10,10 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.size
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.focus.onFocusChanged
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.focus.FocusRequester
@@ -41,19 +45,23 @@ fun TransportButton(
 ) {
     // The skip buttons are narrower than the main ones: play stays the largest target of the row.
     val narrow = icon == TransportIcon.SKIP_PREVIOUS || icon == TransportIcon.SKIP_NEXT
+    var focused by remember { mutableStateOf(false) }
     GlassSurface(
         onClick = onClick,
-        modifier = if (description != null) modifier.semantics { contentDescription = description } else modifier,
+        modifier = (if (description != null) modifier.semantics { contentDescription = description } else modifier)
+            .onFocusChanged { focused = it.isFocused },
         focusRequester = focusRequester,
         selected = selected,
-        cornerRadius = 20.dp,
+        solidFocus = true,
+        cornerRadius = 30.dp,
         contentPadding = PaddingValues(horizontal = if (narrow) 20.dp else 26.dp, vertical = 14.dp),
         focusScale = 1.08f,
     ) {
         Canvas(Modifier.size(32.dp)) {
             val w = size.width
             val h = size.height
-            val white = Color.White
+            // Dark symbol on the solid accent of the focused control, white at rest.
+            val white = if (focused) PrismColors.OnAccent else Color.White
             fun triangle(left: Float, right: Float, pointRight: Boolean) {
                 val path = Path().apply {
                     if (pointRight) {
@@ -95,16 +103,18 @@ fun TransportButton(
 /** Round "i" button, the usual symbol for information. */
 @Composable
 fun InfoButton(onClick: () -> Unit, modifier: Modifier = Modifier, focusRequester: FocusRequester? = null) {
+    var focused by remember { mutableStateOf(false) }
     GlassSurface(
         onClick = onClick,
-        modifier = modifier.size(56.dp),
+        modifier = modifier.size(56.dp).onFocusChanged { focused = it.isFocused },
         focusRequester = focusRequester,
         cornerRadius = 28.dp,
         contentPadding = PaddingValues(0.dp),
         focusScale = 1.1f,
+        solidFocus = true,
     ) {
         Row(Modifier.align(Alignment.Center)) {
-            PrismText(text = "i", size = 28.sp, weight = FontWeight.Bold)
+            PrismText(text = "i", size = 28.sp, weight = FontWeight.Bold, color = if (focused) PrismColors.OnAccent else PrismColors.TextPrimary)
         }
     }
 }

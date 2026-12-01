@@ -104,7 +104,7 @@ object PrismColors {
     val OnAccent: Color get() = if (Accent.luminance() > 0.35f) Color(0xFF0A0D12) else Color.White
 
     /** The dark glass of the cinematic look: the theme's deep colour, see-through, over the page material. */
-    val Glass: Color get() = androidx.compose.ui.graphics.lerp(Bg1, Color.Black, 0.35f)
+    val Glass: Color get() = Bg1
 
     /** The seven colours the prism splits white light into (opening and closing scenes only). */
     val Spectrum: List<Color> = listOf(
@@ -364,9 +364,9 @@ fun PrismBackground(
             }
             drawRect(
                 Brush.horizontalGradient(
-                    0f to PrismColors.Bg0.copy(alpha = 0.92f),
-                    0.55f to PrismColors.Bg0.copy(alpha = 0.55f),
-                    1f to PrismColors.Bg0.copy(alpha = 0.35f),
+                    0f to PrismColors.Bg0.copy(alpha = 0.86f),
+                    0.55f to PrismColors.Bg0.copy(alpha = 0.42f),
+                    1f to PrismColors.Bg0.copy(alpha = 0.22f),
                 ),
             )
             drawRect(Brush.verticalGradient(0.6f to Color.Transparent, 1f to PrismColors.Bg0.copy(alpha = 0.85f)))
@@ -640,6 +640,8 @@ fun GlassSurface(
         androidx.compose.foundation.layout.PaddingValues(horizontal = 14.dp, vertical = 10.dp),
     focusScale: Float = 1.03f,
     glass: Boolean = true,
+    /** Controls (transport, round buttons): with the cursor the fill is the solid accent, as on the pills. */
+    solidFocus: Boolean = false,
     content: @Composable BoxScope.() -> Unit,
 ) {
     var focused by remember { mutableStateOf(false) }
@@ -657,8 +659,9 @@ fun GlassSurface(
     val shape = RoundedCornerShape(cornerRadius)
     val base = tint ?: PrismColors.Accent
     val lift by animateFloatAsState(if (focused) 1f else 0f, tween(200), label = "glassSurfaceLift")
-    val fill = remember(base, focused, tint, selected, glass, PrismColors.AccentAlt) {
+    val fill = remember(base, focused, tint, selected, glass, solidFocus, PrismColors.AccentAlt) {
     when {
+        focused && solidFocus -> SolidColor(base)
         !glass && !focused && tint == null && !selected -> Brush.linearGradient(listOf(Color.Transparent, Color.Transparent))
         focused -> SolidColor(base.copy(alpha = 0.30f))
         tint != null -> SolidColor(tint.copy(alpha = 0.16f))

@@ -104,7 +104,9 @@ fun HomeScreen(
                 .padding(48.dp),
             horizontalArrangement = Arrangement.spacedBy(32.dp),
         ) {
-            GlassPanel(
+            // Cinematic Home: the name and the hero number float on the page material, the menu below them; the lists sit in
+            // the glass panel on the right.
+            Box(
                 Modifier
                     .weight(0.38f)
                     .fillMaxHeight()
@@ -114,7 +116,7 @@ fun HomeScreen(
                 Column(
                     Modifier
                         .verticalScroll(menuScroll)
-                        .padding(36.dp)
+                        .padding(vertical = 12.dp, horizontal = 8.dp)
                         .returnSection(androidx.compose.ui.focus.FocusDirection.Right to listMemory),
                     verticalArrangement = Arrangement.spacedBy(14.dp),
                 ) {
@@ -135,6 +137,14 @@ fun HomeScreen(
                             size = 18.sp,
                             color = PrismColors.TextSecondary,
                         )
+                    }
+                    // The hero number: everything the lists hold, large and light, as in the cinematic concepts.
+                    val total = playlists.filter { it.status == PlaylistStatus.OK }.sumOf { it.channelCount.toLong() }
+                    if (total > 0) {
+                        Column(Modifier.padding(top = 6.dp)) {
+                            PrismText(text = formatCount(total), size = 60.sp, weight = FontWeight.Normal, maxLines = 1)
+                            PrismText(text = stringResource(R.string.home_total), size = 16.sp, color = PrismColors.TextSecondary, maxLines = 1)
+                        }
                     }
                     Spacer(Modifier.height(10.dp))
                     // What to do with the playlists first; everything about the app itself lives in Settings.
@@ -397,3 +407,6 @@ private object NoScrollResponder : BringIntoViewResponder {
 /** How long a confirmation stays on screen, and an error (longer: it says what to do next). */
 private const val NOTICE_MS = 3_000L
 private const val ERROR_NOTICE_MS = 8_000L
+
+/** A count with the thousands separator of the current language (48.210, 48,210, 48 210), always grouped. */
+internal fun formatCount(n: Long): String = java.text.NumberFormat.getIntegerInstance().apply { isGroupingUsed = true }.format(n)

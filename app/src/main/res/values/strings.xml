@@ -4,6 +4,7 @@
     <string name="built_by">Built by Red-74</string>
 
     <string name="home_tagline">Your playlists, on the big screen.</string>
+    <string name="home_total">items in your lists</string>
     <string name="action_add_url">Add playlist URL</string>
     <string name="action_pair">Pair with phone</string>
     <string name="playlists_title">Your playlists</string>

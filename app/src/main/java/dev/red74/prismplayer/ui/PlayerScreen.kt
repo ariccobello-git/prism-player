@@ -1245,7 +1245,8 @@ private fun Timeline(
 
     Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(14.dp), verticalAlignment = Alignment.CenterVertically) {
         if (hasDuration && canSeek) {
-            PrismText(text = formatTime(positionMs), size = 16.sp, color = PrismColors.TextSecondary)
+            // The elapsed time is the hero number of the bar; the remaining time stays small on the right.
+            PrismText(text = formatTime(positionMs), size = 24.sp, weight = FontWeight.Normal)
             // A bar with a round knob that appears when the bar has the cursor (as on Apple TV and YouTube): thin at
             // rest, thicker and with the knob when it is being moved. Drawn only, nothing here is blurred.
             val fraction = (positionMs.toFloat() / durationMs).coerceIn(0f, 1f)
@@ -1296,7 +1297,7 @@ private fun Timeline(
                         Modifier
                             .fillMaxWidth(fraction)
                             .fillMaxHeight()
-                            .background(PrismColors.Danger),
+                            .background(PrismColors.Accent),
                     )
                 }
             }
@@ -1578,7 +1579,7 @@ private fun ChannelBanner(number: Int, channel: Channel, programme: String?) {
             horizontalArrangement = Arrangement.spacedBy(16.dp),
             verticalAlignment = Alignment.CenterVertically,
         ) {
-            PrismText(text = number.toString(), size = 30.sp, weight = FontWeight.Bold, color = PrismColors.Accent)
+            PrismText(text = number.toString(), size = 40.sp, weight = FontWeight.Normal, color = PrismColors.Accent)
             Poster(channel.logo, Modifier.width(64.dp).height(64.dp), fit = true)
             Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(4.dp)) {
                 PrismText(text = ChannelNames.clean(channel.name), size = 26.sp, weight = FontWeight.Bold, maxLines = 1)

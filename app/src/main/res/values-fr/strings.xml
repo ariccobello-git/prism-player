@@ -4,6 +4,7 @@
     <string name="built_by">Built by Red-74</string>
 
     <string name="home_tagline">Vos listes, sur grand écran.</string>
+    <string name="home_total">contenus dans vos listes</string>
     <string name="action_add_url">Ajouter l’URL d’une liste</string>
     <string name="action_pair">Associer au téléphone</string>
     <string name="playlists_title">Vos listes</string>
