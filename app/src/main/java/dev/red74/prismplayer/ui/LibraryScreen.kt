@@ -19,6 +19,7 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.grid.GridCells
@@ -281,7 +282,12 @@ private fun LibraryContent(
         onNav { it.copy(resume = true) }
     }
 
+    // On a film page the poster becomes the material of the whole screen, behind the glass panel (docs/SCHEDA-STILE.md).
+    val materia = remember(state.catalog, nav.tab, nav.movieUrl) {
+        if (nav.tab == LibraryTab.MOVIES) nav.movieUrl?.let { state.catalog.find(ContentType.MOVIE, it)?.logo } else null
+    }
     PrismBackground {
+        FilmMateria(materia)
         GlassPanel(
             Modifier
                 .fillMaxSize()
@@ -1461,19 +1467,18 @@ private fun MovieDetail(
     val info by produceState<Pair<Boolean, dev.red74.prismplayer.data.FilmInfo?>>(false to null, movie.url) {
         value = true to ContentInfo.film(movie.url)
     }
+    val facts = remember(info.second?.meta) { FilmFacts.of(info.second?.meta.orEmpty()) }
+    // Cinematic film page (docs/SCHEDA-STILE.md): the poster is the material behind the panel (drawn in LibraryContent),
+    // the title and the facts lead, the sharp poster comes in on the right. Focus order and buttons are the same as before.
     Box(Modifier.fillMaxSize()) {
     AmbientBackdrop(movie.logo)
-    Row(Modifier.fillMaxSize().confineFocus(), horizontalArrangement = Arrangement.spacedBy(28.dp)) {
-        Poster(movie.logo, Modifier.width(240.dp).aspectRatio(2f / 3f).expandsIn())
+    Row(Modifier.fillMaxSize().confineFocus(), horizontalArrangement = Arrangement.spacedBy(48.dp), verticalAlignment = Alignment.CenterVertically) {
         Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(14.dp)) {
-            PrismText(text = tags.title, size = 40.sp, weight = FontWeight.Bold, maxLines = 3)
-            info.second?.meta?.takeIf { it.isNotEmpty() }?.let {
-                PrismText(text = it.joinToString("  ·  "), size = 20.sp, color = PrismColors.TextSecondary, maxLines = 1)
-            }
+            val line = listOfNotNull(movie.group?.takeIf { it.isNotBlank() }, facts.genre).joinToString("  ·  ")
+            if (line.isNotEmpty()) PrismText(text = line, size = 18.sp, color = PrismColors.Accent, maxLines = 1)
+            PrismText(text = tags.title, size = 52.sp, weight = FontWeight.Bold, maxLines = 2)
+            FilmNumbers(facts.numbers, Modifier.padding(vertical = 4.dp))
             Badges(VariantTags.withFacts(info.second?.badges.orEmpty(), tags.badges), max = 7)
-            movie.group?.takeIf { it.isNotBlank() }?.let {
-                PrismText(text = it, size = 18.sp, color = PrismColors.Accent, maxLines = 1)
-            }
             if (key in LocalReachability.current.unavailable) {
                 PrismText(text = stringResource(R.string.unavailable_note), size = 16.sp, color = PrismColors.Danger, maxLines = 2)
             }
@@ -1502,8 +1507,9 @@ private fun MovieDetail(
                 StarButton(key in favorites, { onToggleFavorite(key) })
             }
             point?.let { ProgressLine(it.fraction, Modifier.width(320.dp)) }
-            PlotText(info.first, info.second?.plot, maxLines = 10)
+            Box(Modifier.widthIn(max = 640.dp)) { PlotText(info.first, info.second?.plot, maxLines = 5) }
         }
+        Poster(movie.logo, Modifier.width(272.dp).aspectRatio(2f / 3f).expandsIn())
     }
     }
 }

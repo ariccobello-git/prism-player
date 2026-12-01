@@ -107,6 +107,9 @@
     <string name="resume_toast">Reprise à %1$s</string>
     <string name="season_n">Saison %1$d</string>
     <string name="description_missing">Description indisponible</string>
+    <string name="fact_rating">Note</string>
+    <string name="fact_duration">Durée</string>
+    <string name="fact_year">Année</string>
     <string name="description_loading">Chargement de la description…</string>
     <string name="episode_n">Épisode %1$d</string>
     <string name="action_resume_episode">Reprendre S%1$d E%2$d · %3$s</string>
