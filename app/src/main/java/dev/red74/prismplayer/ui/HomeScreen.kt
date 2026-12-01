@@ -118,7 +118,7 @@ fun HomeScreen(
                         .verticalScroll(menuScroll)
                         .padding(vertical = 12.dp, horizontal = 8.dp)
                         .returnSection(androidx.compose.ui.focus.FocusDirection.Right to listMemory),
-                    verticalArrangement = Arrangement.spacedBy(14.dp),
+                    verticalArrangement = Arrangement.spacedBy(10.dp),
                 ) {
                     // Name, signature and tagline read as one block, set apart from the actions below.
                     Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
@@ -141,12 +141,11 @@ fun HomeScreen(
                     // The hero number: everything the lists hold, large and light, as in the cinematic concepts.
                     val total = playlists.filter { it.status == PlaylistStatus.OK }.sumOf { it.channelCount.toLong() }
                     if (total > 0) {
-                        Column(Modifier.padding(top = 6.dp)) {
-                            PrismText(text = formatCount(total), size = 60.sp, weight = FontWeight.Normal, maxLines = 1)
+                        Column {
+                            PrismText(text = formatCount(total), size = 50.sp, weight = FontWeight.Normal, maxLines = 1)
                             PrismText(text = stringResource(R.string.home_total), size = 16.sp, color = PrismColors.TextSecondary, maxLines = 1)
                         }
                     }
-                    Spacer(Modifier.height(10.dp))
                     // What to do with the playlists first; everything about the app itself lives in Settings.
                     GlassButton(
                         text = stringResource(R.string.action_add_url),
