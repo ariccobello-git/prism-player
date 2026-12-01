@@ -6,6 +6,7 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.test.junit4.createAndroidComposeRule
 import androidx.compose.ui.test.onAllNodesWithText
+import androidx.compose.ui.test.requestFocus
 import dev.red74.prismplayer.LibraryNav
 import dev.red74.prismplayer.LibraryState
 import dev.red74.prismplayer.LibraryTab
@@ -46,6 +47,8 @@ class LiveShotTest {
             )
         }
         rule.waitForIdle()
+        rule.onAllNodesWithText("Canale di prova 1")[0].requestFocus()
+        rule.waitForIdle()
         rule.mainClock.advanceTimeBy(2_000)
         var bitmap: android.graphics.Bitmap? = null
         rule.runOnUiThread {
@@ -60,6 +63,8 @@ class LiveShotTest {
         val nodes = rule.onAllNodesWithText("Canale di prova 1", useUnmergedTree = true).fetchSemanticsNodes()
         val bounds = nodes.map { it.boundsInRoot }
         println("LIVE-BOUNDS " + bounds.joinToString())
-        assertTrue("name nodes: $bounds", nodes.isNotEmpty())
+        assertTrue("the name should show in the list and in the preview: $bounds", nodes.size >= 2)
+        // The preview pane ends above the build label (y 640 on the 1280x720 canvas): its title must end before that.
+        assertTrue("preview title clipped: $bounds", bounds.all { it.bottom <= 640f && it.top >= 0f })
     }
 }
