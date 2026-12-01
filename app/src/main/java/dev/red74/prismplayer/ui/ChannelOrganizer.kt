@@ -122,7 +122,7 @@ fun ManageChannelsScreen(prefs: ChannelPrefs, onChange: PrefsChange, onBack: () 
     var changes by remember { mutableStateOf(0) }
     LaunchedEffect(changes) { if (changes > 0) backFocus.requestWhenReady() }
     PrismBackground {
-        GlassPanel(Modifier.fillMaxSize().padding(PagePanelPadding)) {
+        PageFrame() {
             Column(
                 Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(24.dp).confineFocus(),
                 verticalArrangement = Arrangement.spacedBy(10.dp),

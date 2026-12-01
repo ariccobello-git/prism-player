@@ -288,11 +288,7 @@ private fun LibraryContent(
     }
     PrismBackground {
         FilmMateria(materia)
-        GlassPanel(
-            Modifier
-                .fillMaxSize()
-                .padding(PagePanelPadding),
-        ) {
+        PageFrame {
             Column(
                 Modifier
                     .fillMaxSize()

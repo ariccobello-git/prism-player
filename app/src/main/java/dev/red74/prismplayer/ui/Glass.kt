@@ -71,6 +71,7 @@ import androidx.compose.ui.res.imageResource
 import androidx.compose.ui.unit.Density
 import androidx.compose.ui.unit.TextUnit
 import androidx.compose.ui.graphics.ShaderBrush
+import androidx.compose.ui.graphics.luminance
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.tv.material3.MaterialTheme
@@ -98,6 +99,12 @@ object PrismColors {
     val Warn = Color(0xFFFFC857)
     /** Soft gold of the favourites star. */
     val Favorite = Color(0xFFE6C36A)
+
+    /** Text on a solid accent fill (the focused pill): dark on the bright accents, white on the deep ones. */
+    val OnAccent: Color get() = if (Accent.luminance() > 0.35f) Color(0xFF0A0D12) else Color.White
+
+    /** The dark glass of the cinematic look: the theme's deep colour, see-through, over the page material. */
+    val Glass: Color get() = androidx.compose.ui.graphics.lerp(Bg1, Color.Black, 0.35f)
 
     /** The seven colours the prism splits white light into (opening and closing scenes only). */
     val Spectrum: List<Color> = listOf(
@@ -198,6 +205,12 @@ const val FOCUS_SHADOW_DP = 22
 
 /** Strength of the two coloured halos behind every page: a tint of the colour set, not a glow. */
 const val HALO_ALPHA = 0.20f
+
+/** Opacity of the dark glass over the page material. */
+const val GLASS_ALPHA = 0.72f
+
+/** How much of the Milky Way shows through the page veil. */
+const val SKY_ALPHA = 0.85f
 const val HALO_ALT_ALPHA = 0.16f
 
 /** One rhythm for the whole app: every focus lift uses the same spring (a hint of overshoot, never a wobble). */
@@ -333,32 +346,37 @@ fun PrismBackground(
 ) {
     val grain = remember { grainBrush() }
     val crest = if (Appearance.palette.arches) androidx.compose.ui.graphics.ImageBitmap.imageResource(dev.red74.prismplayer.R.drawable.roma_crest) else null
-    Box(
-        modifier
-            .fillMaxSize()
-            .background(Brush.linearGradient(listOf(PrismColors.Bg0, PrismColors.Bg1, PrismColors.Bg2))),
-    ) {
+    val sky = PageMateria.sky(androidx.compose.ui.platform.LocalContext.current)
+    Box(modifier.fillMaxSize().background(PrismColors.Bg0)) {
+        // Cinematic look (docs/SCHEDA-STILE.md): the Milky Way is the material of every page, under a veil of the theme's
+        // colour, darker on the left and at the bottom where the text and the build label sit. Decoded once, shared.
         Canvas(Modifier.fillMaxSize()) {
-            val radius = size.minDimension * 0.6f
-            val first = Offset(size.width * 0.15f, size.height * 0.2f)
-            drawCircle(
-                brush = Brush.radialGradient(
-                    colors = listOf(PrismColors.Accent.copy(alpha = HALO_ALPHA), Color.Transparent),
-                    center = first,
-                    radius = radius,
+            if (sky != null) {
+                val scale = maxOf(size.width / sky.width, size.height / sky.height)
+                val w = (sky.width * scale).toInt()
+                val h = (sky.height * scale).toInt()
+                drawImage(
+                    sky,
+                    dstOffset = androidx.compose.ui.unit.IntOffset(((size.width - w) / 2).toInt(), ((size.height - h) / 2).toInt()),
+                    dstSize = androidx.compose.ui.unit.IntSize(w, h),
+                    alpha = SKY_ALPHA,
+                )
+            }
+            drawRect(
+                Brush.horizontalGradient(
+                    0f to PrismColors.Bg0.copy(alpha = 0.92f),
+                    0.55f to PrismColors.Bg0.copy(alpha = 0.55f),
+                    1f to PrismColors.Bg0.copy(alpha = 0.35f),
                 ),
-                radius = radius,
-                center = first,
             )
-            val second = Offset(size.width * 0.9f, size.height * 0.85f)
+            drawRect(Brush.verticalGradient(0.6f to Color.Transparent, 1f to PrismColors.Bg0.copy(alpha = 0.85f)))
+            // One soft light of the theme's colour, high on the right: the tint of the page, never a glow.
+            val light = Offset(size.width * 0.82f, size.height * 0.12f)
+            val radius = size.maxDimension * 0.55f
             drawCircle(
-                brush = Brush.radialGradient(
-                    colors = listOf(PrismColors.AccentAlt.copy(alpha = HALO_ALT_ALPHA), Color.Transparent),
-                    center = second,
-                    radius = radius,
-                ),
+                brush = Brush.radialGradient(listOf(PrismColors.Accent.copy(alpha = HALO_ALPHA * 0.6f), Color.Transparent), center = light, radius = radius),
                 radius = radius,
-                center = second,
+                center = light,
             )
             if (Appearance.palette.arches) drawRome(PrismColors.Accent, crest)
             // A whisper of grain over the wide dark gradients: 8-bit panels otherwise show visible steps.
@@ -383,28 +401,32 @@ fun PrismBackground(
 @Composable
 fun GlassPanel(
     modifier: Modifier = Modifier,
-    cornerRadius: androidx.compose.ui.unit.Dp = 28.dp,
+    cornerRadius: androidx.compose.ui.unit.Dp = 24.dp,
     content: @Composable BoxScope.() -> Unit,
 ) {
     val shape = RoundedCornerShape(cornerRadius)
+    // Dark glass tinted by the theme over the page material, a hairline edge and a light line on top.
     Box(
         modifier
             .clip(shape)
-            .background(
-                Brush.linearGradient(
-                    listOf(Color.White.copy(alpha = 0.14f), Color.White.copy(alpha = 0.05f)),
-                ),
-            )
+            .background(PrismColors.Glass.copy(alpha = GLASS_ALPHA))
             .topSheen(cornerRadius)
-            .border(
-                1.dp,
-                Brush.linearGradient(
-                    listOf(Color.White.copy(alpha = 0.38f), Color.White.copy(alpha = 0.06f)),
-                ),
-                shape,
-            ),
+            .border(1.dp, Color.White.copy(alpha = 0.10f), shape),
         content = content,
     )
+}
+
+/**
+ * The frame of a full page: no glass of its own (the page material shows through, as in the cinematic concepts), only the
+ * safe-area padding that keeps the controls inside the TV picture and clear of the build label. Panels and controls
+ * inside it carry the glass.
+ */
+@Composable
+fun PageFrame(
+    modifier: Modifier = Modifier,
+    content: @Composable BoxScope.() -> Unit,
+) {
+    Box(modifier.fillMaxSize().padding(PagePanelPadding), content = content)
 }
 
 @Composable
@@ -433,7 +455,7 @@ fun GlassButton(
         animationSpec = PrismSprings.Focus,
         label = "glassButtonScale",
     )
-    val shape = RoundedCornerShape(20.dp)
+    val shape = RoundedCornerShape(50)
     val lift by animateFloatAsState(if (focused) 1f else 0f, tween(200), label = "glassButtonLift")
     val glow = tint ?: if (danger) PrismColors.Danger else PrismColors.Accent
     // Built once per state (not on every recomposition): long lists would otherwise rebuild hundreds of brushes.
@@ -441,18 +463,10 @@ fun GlassButton(
     when {
         tint != null && focused -> Brush.linearGradient(listOf(tint.copy(alpha = 0.42f), tint.copy(alpha = 0.24f)))
         tint != null -> Brush.linearGradient(listOf(tint.copy(alpha = 0.20f), tint.copy(alpha = 0.08f)))
-        focused && danger -> Brush.linearGradient(
-            listOf(PrismColors.Danger.copy(alpha = 0.6f), PrismColors.Danger.copy(alpha = 0.35f)),
-        )
-        focused -> Brush.linearGradient(
-            listOf(PrismColors.Accent.copy(alpha = 0.40f), PrismColors.AccentAlt.copy(alpha = 0.26f)),
-        )
-        emphasized -> Brush.linearGradient(
-            listOf(PrismColors.Accent.copy(alpha = 0.22f), PrismColors.AccentAlt.copy(alpha = 0.12f)),
-        )
-        else -> Brush.linearGradient(
-            listOf(Color.White.copy(alpha = 0.09f), Color.White.copy(alpha = 0.03f)),
-        )
+        focused && danger -> SolidColor(PrismColors.Danger)
+        focused -> SolidColor(PrismColors.Accent)
+        emphasized -> SolidColor(PrismColors.Accent.copy(alpha = 0.18f))
+        else -> SolidColor(PrismColors.Glass.copy(alpha = GLASS_ALPHA))
     }
     }
 
@@ -474,20 +488,25 @@ fun GlassButton(
             }
             .clip(shape)
             .background(fill)
-            .topSheen(20.dp)
-            .focusReflection { lift }
             .glassEdge(
                 focused = focused,
-                rest = tint?.copy(alpha = 0.70f) ?: Color.White.copy(alpha = 0.16f),
+                rest = tint?.copy(alpha = 0.70f) ?: if (emphasized) PrismColors.Accent.copy(alpha = 0.55f) else Color.White.copy(alpha = 0.12f),
                 shape = shape,
             )
             .clickable(interactionSource = interaction, indication = null, onClick = onClick)
             .padding(horizontal = 28.dp, vertical = 16.dp),
         verticalArrangement = Arrangement.Center,
     ) {
-        PrismText(text = text, size = 22.sp, weight = FontWeight.SemiBold, maxLines = 1)
+        // On the solid accent of the focused pill the text turns dark, the signature of the cinematic look.
+        val solid = focused && tint == null
+        val ink = when {
+            solid && danger -> Color.White
+            solid -> PrismColors.OnAccent
+            else -> PrismColors.TextPrimary
+        }
+        PrismText(text = text, size = 22.sp, weight = FontWeight.SemiBold, color = ink, maxLines = 1)
         if (subtitle != null) {
-            PrismText(text = subtitle, size = 16.sp, color = subtitleColor, maxLines = 1)
+            PrismText(text = subtitle, size = 16.sp, color = if (solid) ink.copy(alpha = 0.72f) else subtitleColor, maxLines = 1)
         }
     }
 }
@@ -641,10 +660,10 @@ fun GlassSurface(
     val fill = remember(base, focused, tint, selected, glass, PrismColors.AccentAlt) {
     when {
         !glass && !focused && tint == null && !selected -> Brush.linearGradient(listOf(Color.Transparent, Color.Transparent))
-        focused -> Brush.linearGradient(listOf(base.copy(alpha = 0.38f), PrismColors.AccentAlt.copy(alpha = 0.24f)))
-        tint != null -> Brush.linearGradient(listOf(tint.copy(alpha = 0.20f), tint.copy(alpha = 0.08f)))
-        selected -> Brush.linearGradient(listOf(base.copy(alpha = 0.22f), PrismColors.AccentAlt.copy(alpha = 0.12f)))
-        else -> Brush.linearGradient(listOf(Color.White.copy(alpha = 0.08f), Color.White.copy(alpha = 0.03f)))
+        focused -> SolidColor(base.copy(alpha = 0.30f))
+        tint != null -> SolidColor(tint.copy(alpha = 0.16f))
+        selected -> SolidColor(base.copy(alpha = 0.16f))
+        else -> SolidColor(PrismColors.Glass.copy(alpha = GLASS_ALPHA))
     }
     }
     Box(
@@ -669,7 +688,7 @@ fun GlassSurface(
             .focusReflection { lift }
             .glassEdge(
                 focused = focused,
-                rest = tint?.copy(alpha = 0.70f) ?: if (glass) Color.White.copy(alpha = 0.14f) else Color.Transparent,
+                rest = tint?.copy(alpha = 0.70f) ?: if (selected) base.copy(alpha = 0.5f) else if (glass) Color.White.copy(alpha = 0.10f) else Color.Transparent,
                 shape = shape,
             )
             .clickable(interactionSource = interaction, indication = null, onClick = onClick)

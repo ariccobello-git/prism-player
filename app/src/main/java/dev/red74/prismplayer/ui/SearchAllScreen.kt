@@ -102,7 +102,7 @@ fun SearchAllScreen(
     val reminders = ReminderStore.current
 
     PrismBackground {
-        GlassPanel(Modifier.fillMaxSize().padding(PagePanelPadding)) {
+        PageFrame() {
             Column(Modifier.fillMaxSize().padding(24.dp), verticalArrangement = Arrangement.spacedBy(14.dp)) {
                 Row(horizontalArrangement = Arrangement.spacedBy(20.dp), verticalAlignment = Alignment.Bottom) {
                     GlassButton(text = stringResource(R.string.action_back), onClick = onBack)

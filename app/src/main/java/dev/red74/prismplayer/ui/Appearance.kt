@@ -230,7 +230,7 @@ fun AppearanceScreen(onDone: () -> Unit) {
     val preview = Appearance.palettes[chosen]
 
     PrismBackground {
-        GlassPanel(Modifier.fillMaxSize().padding(PagePanelPadding)) {
+        PageFrame() {
             Column(Modifier.fillMaxSize().padding(28.dp), verticalArrangement = Arrangement.spacedBy(18.dp)) {
                 PrismText(text = stringResource(R.string.appearance_title), size = 30.sp, weight = FontWeight.Bold)
                 Row(Modifier.weight(1f).fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(32.dp)) {

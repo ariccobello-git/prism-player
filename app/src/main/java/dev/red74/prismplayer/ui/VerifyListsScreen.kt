@@ -42,7 +42,7 @@ fun VerifyListsScreen(playlists: List<SavedPlaylist>, onStart: (Set<String>) -> 
     val live = chosen.filter { id -> playlists.any { it.id == id } }.toSet()
 
     PrismBackground {
-        GlassPanel(Modifier.fillMaxSize().padding(PagePanelPadding)) {
+        PageFrame() {
             Column(Modifier.fillMaxSize().padding(24.dp), verticalArrangement = Arrangement.spacedBy(14.dp)) {
                 Row(
                     Modifier.returnSection(FocusDirection.Down to rows),
