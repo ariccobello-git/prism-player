@@ -14,7 +14,7 @@ import org.robolectric.RobolectricTestRunner
 import org.robolectric.annotation.Config
 import org.robolectric.annotation.GraphicsMode
 
-/** The main pages drawn for real and saved with the test reports (pages/*.png), to review the look without a TV. */
+/** The main pages drawn for real and saved with the test reports, in the pages folder, to review the look without a TV. */
 @RunWith(RobolectricTestRunner::class)
 @GraphicsMode(GraphicsMode.Mode.NATIVE)
 @Config(sdk = [34], qualifiers = "w1280dp-h720dp")
@@ -46,7 +46,7 @@ class PagesShotTest {
     @Test
     fun home() = shoot("home") {
         HomeScreen(
-            playlists = listOf(list("a", "Lista di casa", 48_210), list("b", "Sport e cinema", 12_904), list("c", "Lista vecchia", 0, PlaylistStatus.ERROR)),
+            playlists = listOf(list("a", "Lista di casa", 48_210), list("b", "Sport e cinema", 12_904), list("c", "Lista vecchia", 0, PlaylistStatus.FAILED)),
             verifying = emptySet(), removedCount = 3, notice = null,
             onOpen = {}, onVerify = {}, onVerifyLists = {}, onDelete = {}, onAddUrl = {}, onPair = {},
             onShortcuts = {}, onRemoved = {}, onSettings = {}, onNoticeShown = {},
