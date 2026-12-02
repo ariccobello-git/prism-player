@@ -260,6 +260,7 @@ fun PrismText(
     weight: FontWeight = FontWeight.Normal,
     color: Color = PrismColors.TextPrimary,
     maxLines: Int = Int.MAX_VALUE,
+    lineHeight: TextUnit = TextUnit.Unspecified,
 ) {
     // Symbols the TV's fonts lack are drawn with the app's symbol fonts, at the size of the text around them.
     val styled = remember(text) { withSymbolFonts(text) }
@@ -272,6 +273,7 @@ fun PrismText(
             fontWeight = weight,
             fontFamily = PrismFont,
             maxLines = maxLines,
+            lineHeight = lineHeight,
             overflow = TextOverflow.Ellipsis,
         )
         return
@@ -284,6 +286,7 @@ fun PrismText(
         fontWeight = weight,
         fontFamily = PrismFont,
         maxLines = maxLines,
+        lineHeight = lineHeight,
         overflow = TextOverflow.Ellipsis,
     )
 }

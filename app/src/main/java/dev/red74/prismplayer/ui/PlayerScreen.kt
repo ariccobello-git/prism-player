@@ -19,6 +19,7 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.shape.RoundedCornerShape
@@ -971,12 +972,13 @@ fun PlayerScreen(
                         .background(
                             Brush.verticalGradient(
                                 0f to Color.Transparent,
-                                0.30f to Color.Black.copy(alpha = 0.55f),
-                                1f to Color.Black.copy(alpha = 0.85f),
+                                0.28f to Color.Black.copy(alpha = 0.60f),
+                                0.55f to Color.Black.copy(alpha = 0.85f),
+                                1f to Color.Black.copy(alpha = 0.94f),
                             ),
                         )
-                        .padding(start = 48.dp, end = 48.dp, top = 56.dp, bottom = 32.dp),
-                    verticalArrangement = Arrangement.spacedBy(14.dp),
+                        .padding(start = 56.dp, end = 56.dp, top = 40.dp, bottom = 28.dp),
+                    verticalArrangement = Arrangement.spacedBy(12.dp),
                 ) {
                     // What is playing, large and at the bottom left just above the bar (like the Apple TV player).
                     val onAirTitle = if (current.type == ContentType.LIVE) remember(current, overlayVisible) { nowTitle(current) } else null
@@ -991,22 +993,11 @@ fun PlayerScreen(
                         group = ChannelNames.cleanGroup(current.group),
                         name = ChannelNames.clean(current.name),
                     )
-                    Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
-                        PrismText(
-                            text = playerTitle(isSeries, current.seriesTitle, if (current.type == ContentType.LIVE) ChannelNames.clean(current.name) else current.name, catchUp?.programme?.title, onAirTitle),
-                            size = 38.sp,
-                            weight = FontWeight.Bold,
-                            maxLines = 2,
-                        )
-                        if (subtitleLine != null) {
-                            PrismText(
-                                text = if (catchUp != null) "↺ $subtitleLine" else subtitleLine,
-                                size = 22.sp,
-                                color = if (catchUp != null) PrismColors.Accent else PrismColors.TextSecondary,
-                                maxLines = 1,
-                            )
-                        }
-                    }
+                    PlayerTitleBlock(
+                        title = playerTitle(isSeries, current.seriesTitle, if (current.type == ContentType.LIVE) ChannelNames.clean(current.name) else current.name, catchUp?.programme?.title, onAirTitle),
+                        subtitle = subtitleLine,
+                        catchUp = catchUp != null,
+                    )
                     errorName?.let {
                         PrismText(
                             // The code name is added for unreadable streams too: it tells what Media3 saw (never the URL).
@@ -1175,6 +1166,26 @@ internal fun playerControls(
  * The big line of the player: the show for episodes; on live the programme on air (usually the film), or the programme
  * watched from its start; else the name of the film or channel. Never empty when a name exists.
  */
+/**
+ * The title and subtitle of the player, bottom-left over the dark veil. The title is kept to two lines with a tight
+ * line height and a bounded width, so a very long live programme name (a whole match description) wraps as a tidy block
+ * instead of running edge to edge across the picture. Used by the player and rendered on its own in a test.
+ */
+@Composable
+internal fun PlayerTitleBlock(title: String, subtitle: String?, catchUp: Boolean, modifier: Modifier = Modifier) {
+    Column(modifier.widthIn(max = 880.dp), verticalArrangement = Arrangement.spacedBy(3.dp)) {
+        PrismText(text = title, size = 34.sp, weight = FontWeight.Bold, maxLines = 2, lineHeight = 37.sp)
+        if (subtitle != null) {
+            PrismText(
+                text = if (catchUp) "↺ $subtitle" else subtitle,
+                size = 20.sp,
+                color = if (catchUp) PrismColors.Accent else PrismColors.TextSecondary,
+                maxLines = 1,
+            )
+        }
+    }
+}
+
 internal fun playerTitle(series: Boolean, seriesTitle: String?, name: String, catchUpTitle: String? = null, onAir: String? = null): String =
     when {
         series -> seriesTitle?.takeIf { it.isNotBlank() } ?: name

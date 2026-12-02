@@ -83,7 +83,9 @@ object Appearance {
         Palette(R.string.palette_coffee, Color(0xFF120C08), Color(0xFF2A1D14), Color(0xFF3A271A), Color(0xFFD9A066), Color(0xFFB8845A)),
         Palette(R.string.palette_silver, Color(0xFF0B0D12), Color(0xFF1B202B), Color(0xFF262C3A), Color(0xFFD5DBEA), Color(0xFF9BA8C4)),
         // AS Roma: the club's yellow #FBBA00 and red #970A2C (brandcolorcode.com), over a dark red backdrop.
-        Palette(R.string.palette_roma, Color(0xFF0D0507), Color(0xFF2A0A14), Color(0xFF4A0A1E), Color(0xFFFBBA00), Color(0xFFB5123A), arches = true),
+        // Roma: a giallorosso night under the Milky Way — a warm near-black veil, the gold as the light high on the right,
+        // the crimson for selection, and the Colosseum drawn faintly in gold against the stars.
+        Palette(R.string.palette_roma, Color(0xFF0B0608), Color(0xFF241016), Color(0xFF3A0C1C), Color(0xFFFBBA00), Color(0xFFA81C38), arches = true),
     )
 
     private var prefs: android.content.SharedPreferences? = null
@@ -320,8 +322,8 @@ fun androidx.compose.ui.graphics.drawscope.DrawScope.drawRome(color: Color, cres
     val line = size.minDimension * 0.0028f + 1f
     val stroke = androidx.compose.ui.graphics.drawscope.Stroke(width = line, cap = StrokeCap.Round, join = androidx.compose.ui.graphics.StrokeJoin.Round)
     // Same treatment as the crest: thin light lines in the accent colour, very faint.
-    val ink = color.copy(alpha = 0.16f)
-    val fine = color.copy(alpha = 0.10f)
+    val ink = color.copy(alpha = 0.22f)
+    val fine = color.copy(alpha = 0.13f)
 
     // Colosseum seen from the front and a little above: the wall is the front half of an ellipse, so the bays get
     // narrower towards the sides and the cornices dip in the middle (that is what makes it read as round).

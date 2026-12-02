@@ -57,4 +57,22 @@ class PagesShotTest {
     fun settings() = shoot("settings") {
         SettingsScreen(onBack = {}, onAppearance = {}, onCheckUpdates = {}, onUpdates = {}, onPin = {})
     }
+
+    @Test
+    fun homeRoma() {
+        val roma = Appearance.palettes.indexOfFirst { it.arches }
+        Appearance.setPalette(roma)
+        try {
+            shoot("home-roma") {
+                HomeScreen(
+                    playlists = listOf(list("a", "Lista di casa", 48_210), list("b", "Sport e cinema", 12_904)),
+                    verifying = emptySet(), removedCount = 0, notice = null,
+                    onOpen = {}, onVerify = {}, onVerifyLists = {}, onDelete = {}, onAddUrl = {}, onPair = {},
+                    onShortcuts = {}, onRemoved = {}, onSettings = {}, onNoticeShown = {},
+                )
+            }
+        } finally {
+            Appearance.setPalette(0)
+        }
+    }
 }
