@@ -698,7 +698,7 @@ private fun NewArrivals(
                     LazyVerticalGrid(
                         columns = GridCells.Adaptive(CardWidth),
                         modifier = Modifier.fillMaxWidth().weight(1f),
-                        contentPadding = PaddingValues(vertical = 8.dp, horizontal = 4.dp),
+                        contentPadding = PaddingValues(start = 4.dp, top = 8.dp, end = 4.dp, bottom = 48.dp),
                         horizontalArrangement = Arrangement.spacedBy(14.dp),
                         verticalArrangement = Arrangement.spacedBy(14.dp),
                     ) {
@@ -747,7 +747,7 @@ private class Resume(val arrival: Arrival, val fraction: Float, val note: String
 /** The large card at the top of the Films and Series pages: the first arrival, with its poster glowing behind it. */
 @Composable
 private fun ArrivalHero(arrival: Arrival, movies: Boolean, focusRequester: FocusRequester, onDown: () -> Boolean, onOpen: () -> Unit) {
-    Box(Modifier.fillMaxWidth().height(172.dp).clip(RoundedCornerShape(24.dp)).background(PrismColors.Bg1.copy(alpha = 0.6f))) {
+    Box(Modifier.fillMaxWidth().height(150.dp).clip(RoundedCornerShape(24.dp)).background(PrismColors.Bg1.copy(alpha = 0.6f))) {
         AmbientBackdrop(arrival.logo)
         Row(Modifier.fillMaxSize().padding(14.dp), horizontalArrangement = Arrangement.spacedBy(20.dp), verticalAlignment = Alignment.CenterVertically) {
             Poster(arrival.logo, Modifier.fillMaxHeight().aspectRatio(2f / 3f))

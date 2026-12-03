@@ -292,12 +292,12 @@ private fun LibraryContent(
             Column(
                 Modifier
                     .fillMaxSize()
-                    .padding(24.dp),
-                verticalArrangement = Arrangement.spacedBy(14.dp),
+                    .padding(top = 2.dp),
+                verticalArrangement = Arrangement.spacedBy(12.dp),
             ) {
                 Column(
                     Modifier.fillMaxWidth().then(if (state.loading || state.error != null) Modifier else Modifier.depthFocus().confineFocus()),
-                    verticalArrangement = Arrangement.spacedBy(14.dp),
+                    verticalArrangement = Arrangement.spacedBy(10.dp),
                 ) {
                 Row(horizontalArrangement = Arrangement.spacedBy(20.dp), verticalAlignment = Alignment.CenterVertically) {
                     GlassButton(text = stringResource(R.string.action_back), onClick = onBack)
@@ -1405,7 +1405,7 @@ private fun ItemGrid(
         LazyVerticalGrid(
             // Smaller posters so more than one row of content is in view at once, and a generous bottom inset so a
             // focused row is never left flush against the screen edge (TV overscan was cutting the lower row off).
-            columns = GridCells.Adaptive(136.dp),
+            columns = GridCells.Adaptive(124.dp),
             state = gridState,
             modifier = Modifier.weight(1f).fillMaxWidth().onFocusChanged { listFocused = it.hasFocus }.returnSection(),
             horizontalArrangement = Arrangement.spacedBy(12.dp),
@@ -1441,7 +1441,7 @@ private fun ItemGrid(
                             Poster(item.logo, Modifier.fillMaxWidth().aspectRatio(2f / 3f))
                             Badges(badges, Modifier.align(Alignment.BottomStart).padding(4.dp), compact = true, max = 4)
                         }
-                        PrismText(text = item.title, size = 14.sp, maxLines = 2)
+                        PrismText(text = item.title, size = 13.sp, maxLines = 2)
                     }
                 }
             }
