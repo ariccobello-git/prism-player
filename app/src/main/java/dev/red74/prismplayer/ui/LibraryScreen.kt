@@ -1403,12 +1403,14 @@ private fun ItemGrid(
     Column(Modifier.fillMaxSize().depthFocus().confineFocus(), verticalArrangement = Arrangement.spacedBy(8.dp)) {
         Box(Modifier.returnSection(androidx.compose.ui.focus.FocusDirection.Down to itemMemory)) { SortBar(nav, onNav, sortFocus) }
         LazyVerticalGrid(
-            columns = GridCells.Adaptive(150.dp),
+            // Smaller posters so more than one row of content is in view at once, and a generous bottom inset so a
+            // focused row is never left flush against the screen edge (TV overscan was cutting the lower row off).
+            columns = GridCells.Adaptive(136.dp),
             state = gridState,
             modifier = Modifier.weight(1f).fillMaxWidth().onFocusChanged { listFocused = it.hasFocus }.returnSection(),
-            horizontalArrangement = Arrangement.spacedBy(14.dp),
-            verticalArrangement = Arrangement.spacedBy(14.dp),
-            contentPadding = PaddingValues(8.dp),
+            horizontalArrangement = Arrangement.spacedBy(12.dp),
+            verticalArrangement = Arrangement.spacedBy(12.dp),
+            contentPadding = PaddingValues(start = 4.dp, top = 4.dp, end = 4.dp, bottom = 52.dp),
         ) {
             items(total, key = { it }) { index ->
                 val item = entry(index)
@@ -1439,7 +1441,7 @@ private fun ItemGrid(
                             Poster(item.logo, Modifier.fillMaxWidth().aspectRatio(2f / 3f))
                             Badges(badges, Modifier.align(Alignment.BottomStart).padding(4.dp), compact = true, max = 4)
                         }
-                        PrismText(text = item.title, size = 15.sp, maxLines = 2)
+                        PrismText(text = item.title, size = 14.sp, maxLines = 2)
                     }
                 }
             }

@@ -448,7 +448,13 @@ private fun EventRows(
         if (focusedRow < -1) return@LaunchedEffect
         val index = if (focusedRow < 0) 0 else focusedRow + offset
         val info = listState.layoutInfo
-        val item = info.visibleItemsInfo.firstOrNull { it.index == index } ?: return@LaunchedEffect
+        // If the target (the large card when going back up, or a row) has scrolled out of view, bring it in first: the
+        // focus had landed on an off-screen item and the cursor seemed to vanish.
+        val item = info.visibleItemsInfo.firstOrNull { it.index == index }
+        if (item == null) {
+            listState.scrollToItem(index)
+            return@LaunchedEffect
+        }
         // A focused row is kept clear of the bottom edge (TV overscan cuts a flush row off: the cards "stayed low").
         val margin = with(density) { 44.dp.toPx() }
         val delta = when {
