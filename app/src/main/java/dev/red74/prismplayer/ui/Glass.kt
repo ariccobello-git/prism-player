@@ -459,7 +459,6 @@ fun GlassButton(
         label = "glassButtonScale",
     )
     val shape = RoundedCornerShape(50)
-    val lift by animateFloatAsState(if (focused) 1f else 0f, tween(200), label = "glassButtonLift")
     val glow = tint ?: if (danger) PrismColors.Danger else PrismColors.Accent
     // Built once per state (not on every recomposition): long lists would otherwise rebuild hundreds of brushes.
     val fill = remember(tint, focused, danger, emphasized, PrismColors.Accent, PrismColors.AccentAlt) {
@@ -480,14 +479,10 @@ fun GlassButton(
                 focused = it.isFocused
                 if (it.isFocused) onFocused()
             }
+            // Cinematic focus: scale, solid accent fill and a bright edge; no dark drop shadow.
             .graphicsLayer {
                 scaleX = scale
                 scaleY = scale
-                shadowElevation = lift * FOCUS_SHADOW_DP.dp.toPx()
-                this.shape = shape
-                clip = false
-                spotShadowColor = glow
-                ambientShadowColor = Color.Black
             }
             .clip(shape)
             .background(fill)
@@ -661,7 +656,6 @@ fun GlassSurface(
     )
     val shape = RoundedCornerShape(cornerRadius)
     val base = tint ?: PrismColors.Accent
-    val lift by animateFloatAsState(if (focused) 1f else 0f, tween(200), label = "glassSurfaceLift")
     val fill = remember(base, focused, tint, selected, glass, solidFocus, PrismColors.AccentAlt) {
     when {
         focused && solidFocus -> SolidColor(base)
@@ -679,19 +673,15 @@ fun GlassSurface(
                 focused = it.isFocused
                 if (it.isFocused) onFocused()
             }
+            // Cinematic focus: a gentle lift in scale, the solid/accent fill and a bright edge. No dark drop shadow
+            // (the old glass used one, and it read as a dark rectangle sliding inside the card when the cursor arrived).
             .graphicsLayer {
                 scaleX = scale
                 scaleY = scale
-                shadowElevation = lift * FOCUS_SHADOW_DP.dp.toPx()
-                this.shape = shape
-                clip = false
-                spotShadowColor = base
-                ambientShadowColor = Color.Black
             }
             .clip(shape)
             .background(fill)
             .then(if (glass) Modifier.topSheen(cornerRadius) else Modifier)
-            .focusReflection { lift }
             .glassEdge(
                 focused = focused,
                 rest = tint?.copy(alpha = 0.70f) ?: if (selected) base.copy(alpha = 0.5f) else if (glass) Color.White.copy(alpha = 0.10f) else Color.Transparent,

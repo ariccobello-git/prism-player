@@ -449,9 +449,11 @@ private fun EventRows(
         val index = if (focusedRow < 0) 0 else focusedRow + offset
         val info = listState.layoutInfo
         val item = info.visibleItemsInfo.firstOrNull { it.index == index } ?: return@LaunchedEffect
+        // A focused row is kept clear of the bottom edge (TV overscan cuts a flush row off: the cards "stayed low").
+        val margin = with(density) { 44.dp.toPx() }
         val delta = when {
             item.offset < info.viewportStartOffset -> (item.offset - info.viewportStartOffset).toFloat()
-            item.offset + item.size > info.viewportEndOffset -> (item.offset + item.size - info.viewportEndOffset).toFloat()
+            item.offset + item.size + margin > info.viewportEndOffset -> (item.offset + item.size + margin - info.viewportEndOffset).toFloat()
             else -> 0f
         }
         if (delta != 0f) listState.animateScrollBy(delta, spring(dampingRatio = Spring.DampingRatioNoBouncy, stiffness = Spring.StiffnessMediumLow))
