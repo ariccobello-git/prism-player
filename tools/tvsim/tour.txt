@@ -1,4 +1,4 @@
-# group 4 (no frame, narrow main column, 124 dp posters): showcase, live, movies, series
+# group 6: film page with More like this (cursor on Play after opening a related film)
 key DPAD_DOWN DPAD_CENTER
 wait 4
 pair
@@ -7,26 +7,23 @@ key DPAD_CENTER
 wait 25
 shot list-open
 key DPAD_DOWN
-shot hero
 key DPAD_UP DPAD_UP DPAD_UP
-shot tabs
-key DPAD_RIGHT
-key DPAD_CENTER
-wait 3
-shot live
-key DPAD_UP DPAD_UP DPAD_UP
-key DPAD_RIGHT
+key DPAD_RIGHT DPAD_RIGHT
 key DPAD_CENTER
 wait 4
-shot movies
 key DPAD_DOWN DPAD_DOWN
 key DPAD_CENTER
 wait 4
-shot movies-open
 key DPAD_CENTER
 wait 4
 shot posters
+key DPAD_CENTER
+wait 6
+shot film-page
 key DPAD_DOWN
-shot posters-down
+shot film-page-down
 key DPAD_RIGHT DPAD_RIGHT
-shot posters-right
+shot film-page-right
+key DPAD_CENTER
+wait 5
+shot film-page-2

@@ -25,6 +25,16 @@ while IFS= read -r line; do
     text) adb shell input text "$2" </dev/null ;;
     shot) shot "$2" ;;
     dump) dump "$2" ;;
+    locale)
+      # Changes the TV's language (needs a rootable emulator image), restarts the framework and reopens the app.
+      adb root </dev/null >/dev/null 2>&1; sleep 3
+      adb shell setprop persist.sys.locale "$2" </dev/null
+      adb shell stop </dev/null; sleep 3; adb shell start </dev/null
+      adb wait-for-device </dev/null
+      until [ "$(adb shell getprop sys.boot_completed </dev/null | tr -d '\r')" = 1 ]; do sleep 2; done
+      sleep 12
+      adb shell monkey -p $PKG -c android.intent.category.LEANBACK_LAUNCHER 1 </dev/null >/dev/null 2>&1
+      sleep 12 ;;
     gfxreset) adb shell dumpsys gfxinfo $PKG reset </dev/null >/dev/null ;;
     gfx) adb shell dumpsys gfxinfo $PKG </dev/null | grep -E "Total frames|Janky|50th|90th|95th|99th" > "$OUT/gfx-$2.txt" ;;
     pair)

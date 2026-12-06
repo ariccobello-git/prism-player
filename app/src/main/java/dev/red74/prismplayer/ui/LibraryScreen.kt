@@ -24,6 +24,7 @@ import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.grid.GridCells
 import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
 import androidx.compose.foundation.lazy.grid.rememberLazyGridState
+import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.shape.RoundedCornerShape
@@ -395,7 +396,7 @@ private fun LibraryContent(
 private val LibraryMargin = 40.dp
 
 @Composable
-private fun TopBar(nav: LibraryNav, onNav: NavChange, tabMemory: ReturnFocus, onSearchAll: () -> Unit, hasMovies: Boolean, hasSeries: Boolean, hasLive: Boolean, leading: @Composable () -> Unit = {}) {
+internal fun TopBar(nav: LibraryNav, onNav: NavChange, tabMemory: ReturnFocus, onSearchAll: () -> Unit, hasMovies: Boolean, hasSeries: Boolean, hasLive: Boolean, leading: @Composable () -> Unit = {}) {
     val searchTab = visibleTabs(hasMovies, hasSeries, hasLive).first { it.first == LibraryTab.LIVE || it.first == LibraryTab.MOVIES || it.first == LibraryTab.SERIES || it.first == LibraryTab.FAVORITES }.first
     Row(
         Modifier.fillMaxWidth(),
@@ -514,7 +515,16 @@ private fun LibraryBody(
                 }
             }
             when {
-                movie != null -> MovieDetail(movie, favorites, onNav, onPlay, onToggleFavorite)
+                movie != null -> {
+                    // "More like this": other films of the same group (read lazily, only the first few), nothing if none.
+                    val more by produceState(emptyList<Channel>(), catalog, movie.url) {
+                        value = withContext(Dispatchers.IO) { sameGroupFilms(catalog, movie) }
+                    }
+                    // One page per film: opening a related film starts a new page with the cursor on Play, not on Back.
+                    androidx.compose.runtime.key(movie.url) {
+                        MovieDetail(movie, favorites, onNav, onPlay, onToggleFavorite, more)
+                    }
+                }
                 catalog.movies.isEmpty() -> EmptyNote(R.string.library_empty)
                 query.isNotEmpty() && results.isEmpty() -> EmptyNote(R.string.search_none)
                 query.isEmpty() -> GroupBrowser(names, counts, nav, onNav) { cats ->
@@ -1474,12 +1484,13 @@ private fun ItemGrid(
 }
 
 @Composable
-private fun MovieDetail(
+internal fun MovieDetail(
     movie: Channel,
     favorites: Set<String>,
     onNav: NavChange,
     onPlay: (List<Channel>, Int, Boolean) -> Unit,
     onToggleFavorite: (String) -> Unit,
+    more: List<Channel> = emptyList(),
 ) {
     val playFocus = remember { FocusRequester() }
     RequestFocusOnEnter(playFocus)
@@ -1530,9 +1541,52 @@ private fun MovieDetail(
                 StarButton(key in favorites, { onToggleFavorite(key) })
             }
             point?.let { ProgressLine(it.fraction, Modifier.width(320.dp)) }
-            PlotText(info.first, info.second?.plot, maxLines = 10)
+            PlotText(info.first, info.second?.plot, maxLines = if (more.isEmpty()) 10 else 5)
+            if (more.isNotEmpty()) MoreLikeThis(more, onNav)
         }
     }
+    }
+}
+
+/** At most [MORE_SHOWN] other films of the movie's group, without the movie itself or a copy of it. */
+internal fun sameGroupFilms(catalog: Catalog, movie: Channel): List<Channel> {
+    val group = catalog.movies.indexOfFirst { it.name == movie.group }
+    if (group < 0) return emptyList()
+    val own = twinKey(movie)
+    val out = ArrayList<Channel>()
+    // Only the first rows of the group are read (a group can hold tens of thousands of films).
+    for (candidate in catalog.channels(ContentType.MOVIE, listOf(group)).asSequence().take(MORE_SCAN)) {
+        if (candidate.url == movie.url || twinKey(candidate) == own) continue
+        if (out.none { twinKey(it) == twinKey(candidate) }) out += candidate
+        if (out.size == MORE_SHOWN) break
+    }
+    return out
+}
+
+private const val MORE_SHOWN = 8
+private const val MORE_SCAN = 80
+
+/** A row of posters under the plot: more films of the same group. OK opens that film's page. */
+@Composable
+private fun MoreLikeThis(films: List<Channel>, onNav: NavChange) {
+    PrismText(text = stringResource(R.string.more_like_this), size = 20.sp, weight = FontWeight.SemiBold)
+    LazyRow(
+        horizontalArrangement = Arrangement.spacedBy(14.dp),
+        contentPadding = PaddingValues(horizontal = 8.dp, vertical = 8.dp),
+    ) {
+        items(films, key = { it.url }) { film ->
+            GlassSurface(
+                onClick = { onNav { it.copy(movieUrl = film.url, resume = true) } },
+                modifier = Modifier.width(120.dp),
+                cornerRadius = 12.dp,
+                contentPadding = PaddingValues(4.dp),
+            ) {
+                Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                    Poster(film.logo, Modifier.fillMaxWidth().aspectRatio(2f / 3f))
+                    PrismText(text = VariantTags.of(film.name).title, size = 14.sp, maxLines = 2)
+                }
+            }
+        }
     }
 }
 
