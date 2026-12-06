@@ -9,8 +9,8 @@ adb shell settings put global window_animation_scale 1; adb shell settings put g
 adb shell wm size | tee "$OUT/wm.txt"; adb shell wm density >> "$OUT/wm.txt"; adb shell getprop ro.build.version.release >> "$OUT/wm.txt"
 n=0
 shot() { n=$((n+1)); adb exec-out screencap -p > "$OUT/$(printf %02d $n)-$1.png"; }
-key() { adb shell input keyevent "KEYCODE_$1"; }
-dump() { adb shell uiautomator dump /sdcard/u.xml >/dev/null 2>&1; adb pull /sdcard/u.xml "$OUT/${1}.xml" >/dev/null 2>&1; }
+key() { adb shell input keyevent "KEYCODE_$1" </dev/null; }
+dump() { adb shell uiautomator dump /sdcard/u.xml </dev/null >/dev/null 2>&1; adb pull /sdcard/u.xml "$OUT/${1}.xml" >/dev/null 2>&1; }
 adb logcat -c
 adb shell monkey -p $PKG -c android.intent.category.LEANBACK_LAUNCHER 1 >/dev/null 2>&1
 sleep 6; shot splash; sleep 8; shot home-empty; dump home-empty
@@ -22,8 +22,8 @@ while IFS= read -r line; do
     wait) sleep "$2" ;;
     shot) shot "$2" ;;
     dump) dump "$2" ;;
-    gfxreset) adb shell dumpsys gfxinfo $PKG reset >/dev/null ;;
-    gfx) adb shell dumpsys gfxinfo $PKG | grep -E "Total frames|Janky|50th|90th|95th|99th" > "$OUT/gfx-$2.txt" ;;
+    gfxreset) adb shell dumpsys gfxinfo $PKG reset </dev/null >/dev/null ;;
+    gfx) adb shell dumpsys gfxinfo $PKG </dev/null | grep -E "Total frames|Janky|50th|90th|95th|99th" > "$OUT/gfx-$2.txt" ;;
     pair)
       dump pairscreen
       if r=$(python3 -I tools/tvsim/pair.py "$OUT/pairscreen.xml"); then
