@@ -764,7 +764,7 @@ private fun GroupBrowser(
                     measurer.measure(row.count.toString(), countStyle, maxLines = 1).size.width
             }
             // Text + compact padding (2 x 8) + gap before the count (6) + a little room for the focus zoom.
-            (widest.toDp() + 28.dp).coerceAtMost(220.dp)
+            (widest.toDp() + 44.dp).coerceAtMost(240.dp)
         }
     }
     // An adult group asks for the PIN first (when one is set); the pick waits here until it is right.
@@ -772,7 +772,7 @@ private fun GroupBrowser(
     fun guarded(locked: Boolean, open: () -> Unit) { if (locked) waiting = open else open() }
     waiting?.let { open -> PinUnlockDialog(onOpen = { waiting = null; open() }, onDismiss = { waiting = null }) }
     BoxWithConstraints(Modifier.fillMaxSize()) {
-    val subFit = (subNeed / (maxWidth - 28.dp).coerceAtLeast(1.dp)).coerceIn(0.05f, 0.3f)
+    val subFit = (subNeed / (maxWidth - 28.dp).coerceAtLeast(1.dp)).coerceIn(0.05f, 0.34f)
     val subWeight by animateFloatAsState(
         targetValue = if (level == 1) 0.68f else subFit,
         animationSpec = tween(320), label = "subWeight",
@@ -1401,7 +1401,7 @@ private fun ItemGrid(
     Column(Modifier.fillMaxSize().depthFocus().confineFocus(), verticalArrangement = Arrangement.spacedBy(8.dp)) {
         Box(Modifier.returnSection(androidx.compose.ui.focus.FocusDirection.Down to itemMemory)) { SortBar(nav, onNav, sortFocus) }
         LazyVerticalGrid(
-            columns = GridCells.Adaptive(150.dp),
+            columns = GridCells.Adaptive(140.dp),
             state = gridState,
             modifier = Modifier.weight(1f).fillMaxWidth().onFocusChanged { listFocused = it.hasFocus }.returnSection(),
             horizontalArrangement = Arrangement.spacedBy(14.dp),
@@ -1437,7 +1437,7 @@ private fun ItemGrid(
                             Poster(item.logo, Modifier.fillMaxWidth().aspectRatio(2f / 3f))
                             Badges(badges, Modifier.align(Alignment.BottomStart).padding(4.dp), compact = true, max = 4)
                         }
-                        PrismText(text = item.title, size = 15.sp, maxLines = 2)
+                        PrismText(text = item.title, size = 17.sp, maxLines = 2)
                     }
                 }
             }
