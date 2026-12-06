@@ -1,56 +1,44 @@
-# run: cursor memory fix check
+# header compaction check
 key DPAD_DOWN DPAD_CENTER
 wait 4
 pair
 wait 5
-shot paired-focus
 key DPAD_CENTER
 wait 25
 shot list-open
-key DPAD_RIGHT DPAD_RIGHT
 key DPAD_CENTER
 wait 3
+shot live-a
+key DPAD_DOWN DPAD_RIGHT DPAD_CENTER
+wait 3
+shot live-list
+key BACK
+wait 2
+shot live-back1
+key BACK
+wait 2
+key BACK
+wait 2
+shot live-back3
+key DPAD_UP
+shot tabs
+key DPAD_RIGHT
+shot tabs-r
+key DPAD_CENTER
+wait 3
+shot movies-a
 key DPAD_RIGHT
 key DPAD_CENTER
 wait 3
+shot movies-b
 key DPAD_DOWN
-key DPAD_CENTER
-wait 4
-shot show-page
-key DPAD_DOWN
-shot ep-focus
-key DPAD_CENTER
-wait 8
-shot ep-played
-key BACK
-wait 3
-shot ep-back
+shot movies-c
 key BACK
 wait 2
 key BACK
 wait 2
-key BACK
-wait 2
-key BACK
-wait 2
-shot tabs-again
-key DPAD_RIGHT DPAD_RIGHT DPAD_RIGHT DPAD_RIGHT
-shot to-search
+key DPAD_LEFT
+shot left-of-tab
 key DPAD_CENTER
 wait 3
-shot search-empty
-text gom
-wait 3
-shot search-typed
-key DPAD_DOWN
-shot search-result
-key DPAD_CENTER
-wait 4
-shot search-open
-key BACK
-wait 3
-shot search-back
-key DPAD_LEFT DPAD_LEFT
-key BACK
-wait 2
-shot search-leave
+shot back-pressed

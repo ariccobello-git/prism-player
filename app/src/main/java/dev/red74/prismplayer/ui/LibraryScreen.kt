@@ -297,20 +297,36 @@ private fun LibraryContent(
                     Modifier.fillMaxWidth().then(if (state.loading || state.error != null) Modifier else Modifier.depthFocus().confineFocus()),
                     verticalArrangement = Arrangement.spacedBy(14.dp),
                 ) {
-                Row(horizontalArrangement = Arrangement.spacedBy(20.dp), verticalAlignment = Alignment.CenterVertically) {
-                    GlassButton(text = stringResource(R.string.action_back), onClick = onBack)
-                    val crumb = if (nav.level >= 1 && nav.query.isEmpty() && currentMain != null) {
-                        val mainName = currentMain.name.ifBlank { stringResource(R.string.category_other) }
-                        if (nav.level >= 2 && currentMain.hasSubLevel && nav.sub > 0) {
-                            mainName + "  ›  " + currentMain.subs.getOrNull(nav.sub - 1)?.name.orEmpty()
-                        } else mainName
-                    } else null
-                    PrismText(
-                        text = if (crumb.isNullOrBlank()) state.playlistName else state.playlistName + "  ›  " + crumb,
-                        size = 30.sp, weight = FontWeight.Bold, maxLines = 1,
+                val crumb = if (nav.level >= 1 && nav.query.isEmpty() && currentMain != null) {
+                    val mainName = currentMain.name.ifBlank { stringResource(R.string.category_other) }
+                    if (nav.level >= 2 && currentMain.hasSubLevel && nav.sub > 0) {
+                        mainName + "  ›  " + currentMain.subs.getOrNull(nav.sub - 1)?.name.orEmpty()
+                    } else mainName
+                } else null
+                val showBar = !state.loading && state.error == null && organizing == null
+                if (showBar) {
+                    // Back sits in the tab row: one row less at the top, room for one more row of posters.
+                    TopBar(
+                        nav, onNav, tabMemory, onSearchAll, hasMovies = state.catalog.movies.isNotEmpty(),
+                        hasSeries = state.catalog.series.isNotEmpty(), hasLive = hasLive,
+                        leading = { GlassButton(text = stringResource(R.string.action_back), onClick = onBack) },
                     )
+                    // Where we are, only when inside a group (the list name is the start of the path).
+                    if (!crumb.isNullOrBlank()) {
+                        PrismText(
+                            text = state.playlistName + "  ›  " + crumb,
+                            size = 22.sp, weight = FontWeight.SemiBold, color = PrismColors.TextSecondary, maxLines = 1,
+                        )
+                    }
+                } else {
+                    Row(horizontalArrangement = Arrangement.spacedBy(20.dp), verticalAlignment = Alignment.CenterVertically) {
+                        GlassButton(text = stringResource(R.string.action_back), onClick = onBack)
+                        PrismText(
+                            text = if (crumb.isNullOrBlank()) state.playlistName else state.playlistName + "  ›  " + crumb,
+                            size = 30.sp, weight = FontWeight.Bold, maxLines = 1,
+                        )
+                    }
                 }
-                if (!state.loading && state.error == null && organizing == null) TopBar(nav, onNav, tabMemory, onSearchAll, hasMovies = state.catalog.movies.isNotEmpty(), hasSeries = state.catalog.series.isNotEmpty(), hasLive = hasLive)
                 }
 
                 when {
@@ -375,13 +391,14 @@ private fun LibraryContent(
 }
 
 @Composable
-private fun TopBar(nav: LibraryNav, onNav: NavChange, tabMemory: ReturnFocus, onSearchAll: () -> Unit, hasMovies: Boolean, hasSeries: Boolean, hasLive: Boolean) {
+private fun TopBar(nav: LibraryNav, onNav: NavChange, tabMemory: ReturnFocus, onSearchAll: () -> Unit, hasMovies: Boolean, hasSeries: Boolean, hasLive: Boolean, leading: @Composable () -> Unit = {}) {
     val searchTab = visibleTabs(hasMovies, hasSeries, hasLive).first { it.first == LibraryTab.LIVE || it.first == LibraryTab.MOVIES || it.first == LibraryTab.SERIES || it.first == LibraryTab.FAVORITES }.first
     Row(
         Modifier.fillMaxWidth(),
         horizontalArrangement = Arrangement.spacedBy(12.dp),
         verticalAlignment = Alignment.Bottom,
     ) {
+        leading()
         for ((tab, label) in visibleTabs(hasMovies, hasSeries, hasLive)) {
             GlassButton(
                 text = stringResource(label),
