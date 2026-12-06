@@ -419,7 +419,7 @@ private fun TopBar(nav: LibraryNav, onNav: NavChange, tabMemory: ReturnFocus, on
                 modifier = Modifier.returnItem(tabMemory, tab.ordinal),
             )
         }
-        GlassButton(text = stringResource(R.string.search_all_button), onClick = onSearchAll, modifier = Modifier.returnItem(tabMemory, SEARCH_ALL_ID))
+        GlassButton(text = stringResource(R.string.search_label), onClick = onSearchAll, modifier = Modifier.returnItem(tabMemory, SEARCH_ALL_ID))
         GlassTextField(
             value = nav.query,
             onValueChange = { text ->
