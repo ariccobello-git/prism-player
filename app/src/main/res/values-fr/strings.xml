@@ -297,6 +297,7 @@
     <string name="reminder_banner_in">%1$s commence dans %2$d min · %3$s</string>
     <string name="reminder_banner_now">%1$s commence maintenant · %2$s</string>
     <string name="search_all_hint">Chaîne, film, série ou programme</string>
+    <string name="search_recent">Recherches récentes</string>
     <string name="search_all_channels">Chaînes</string>
     <string name="search_all_movies">Films</string>
     <string name="search_all_series">Séries</string>

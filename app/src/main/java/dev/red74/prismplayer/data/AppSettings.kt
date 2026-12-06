@@ -34,6 +34,13 @@ class AppSettings(context: Context) {
             prefs.edit().putString(KEY_SHORTCUTS, Shortcuts.encode(value)).apply()
         }
 
+    /** The last words searched for on the search page (see [RecentSearches]). */
+    var recentSearches: List<String>
+        get() = RecentSearches.decode(prefs.getString(KEY_RECENT_SEARCHES, null))
+        set(value) {
+            prefs.edit().putString(KEY_RECENT_SEARCHES, RecentSearches.encode(value)).apply()
+        }
+
     /** When the app last read GitHub's list of releases (the automatic check runs at every start). */
     var lastUpdateCheck: Long
         get() = prefs.getLong(KEY_UPDATE_CHECK, 0L)
@@ -54,6 +61,7 @@ class AppSettings(context: Context) {
         const val KEY_CHANNEL_PREFS = "channel_prefs_"
         const val KEY_UPDATE_CHECK = "last_update_check"
         const val KEY_SHORTCUTS = "shortcuts"
+        const val KEY_RECENT_SEARCHES = "recent_searches"
 
         const val KEY_FAVORITES = "favorites"
         const val KEY_UNAVAILABLE = "unavailable"

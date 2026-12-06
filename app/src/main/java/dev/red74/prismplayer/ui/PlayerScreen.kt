@@ -1107,7 +1107,7 @@ fun PlayerScreen(
                             zapText = stringResource(R.string.player_hint_zap),
                             baseText = stringResource(R.string.player_hint_base),
                         ),
-                        size = 15.sp,
+                        size = 18.sp,
                         color = PrismColors.TextSecondary,
                         modifier = Modifier.align(Alignment.CenterHorizontally),
                     )

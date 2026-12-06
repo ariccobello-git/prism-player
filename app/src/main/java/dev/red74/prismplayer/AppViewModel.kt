@@ -6,6 +6,7 @@ import androidx.lifecycle.AndroidViewModel
 import androidx.lifecycle.viewModelScope
 import dev.red74.prismplayer.data.AppUpdater
 import dev.red74.prismplayer.data.Availability
+import dev.red74.prismplayer.data.RecentSearches
 import dev.red74.prismplayer.data.Catalog
 import dev.red74.prismplayer.data.CatchUp
 import dev.red74.prismplayer.data.ChannelPrefs
@@ -204,6 +205,16 @@ class AppViewModel(application: Application) : AndroidViewModel(application) {
 
     private val _favorites = MutableStateFlow(container.settings.favorites)
     val favorites: StateFlow<Set<String>> = _favorites.asStateFlow()
+
+    private val _recentSearches = MutableStateFlow(container.settings.recentSearches)
+    val recentSearches: StateFlow<List<String>> = _recentSearches.asStateFlow()
+
+    fun recordSearch(term: String) {
+        val updated = RecentSearches.push(_recentSearches.value, term)
+        if (updated == _recentSearches.value) return
+        _recentSearches.value = updated
+        container.settings.recentSearches = updated
+    }
 
     private val _favoriteList = MutableStateFlow<FavoriteList?>(null)
     /** The favourites found in the open list (null while the first search runs), ready before the page opens. */

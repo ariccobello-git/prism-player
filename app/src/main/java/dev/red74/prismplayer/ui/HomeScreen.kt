@@ -82,6 +82,20 @@ fun HomeScreen(
     val menuScroll = rememberScrollState()
     // The list composes its rows a frame later than the menu: ask until the first row is there.
     LaunchedEffect(Unit) { (if (playlists.isEmpty()) addFocus else firstPlaylistFocus).requestWhenReady() }
+    // A list just added (by pairing or by typing it) is the next thing to open or verify: the cursor goes to it.
+    val lastPlaylistFocus = remember { FocusRequester() }
+    // The cursor memory (the Pair button we came from) restores a frame after the screen opens: it is told about
+    // the new list too, and the request waits a few frames so that it is the one that stays.
+    val focusMemory = LocalFocusMemory.current
+    val screenKey = LocalScreenKey.current
+    val justAdded = notice == Notice.PAIRED || notice == Notice.ADDED
+    if (justAdded) playlists.lastOrNull()?.let { focusMemory.last[screenKey] = "playlist:" + it.id }
+    LaunchedEffect(notice, playlists.size) {
+        if (justAdded && playlists.isNotEmpty()) {
+            repeat(3) { androidx.compose.runtime.withFrameNanos { } }
+            (if (playlists.size == 1) firstPlaylistFocus else lastPlaylistFocus).requestWhenReady()
+        }
+    }
     // Two levels side by side: the menu and the playlists. Back from the playlists goes to the menu.
     var listFocused by remember { mutableStateOf(false) }
     androidx.activity.compose.BackHandler(enabled = listFocused) {
@@ -225,7 +239,11 @@ fun HomeScreen(
                                 memory = listMemory,
                                 index = index,
                                 playlist = playlist,
-                                focusRequester = if (index == 0) firstPlaylistFocus else null,
+                                focusRequester = when (index) {
+                                    0 -> firstPlaylistFocus
+                                    playlists.lastIndex -> lastPlaylistFocus
+                                    else -> null
+                                },
                                 checking = playlist.id in verifying,
                                 onOpen = { onOpen(playlist.id) },
                                 onVerify = { onVerify(playlist.id) },
@@ -324,6 +342,16 @@ private fun PlaylistRow(
     }
     androidx.activity.compose.BackHandler(enabled = confirming) { confirming = false }
 
+    // "Verify"/"Retry" leaves the row while it runs (and for good when the list is fine): the cursor it held goes to
+    // the list itself instead of falling back to the first menu button.
+    val openFocus = focusRequester ?: remember { FocusRequester() }
+    val showVerify = playlist.status != PlaylistStatus.OK && !checking
+    val showVerifyNow by androidx.compose.runtime.rememberUpdatedState(showVerify)
+    val rowHadFocus = remember { BooleanArray(1) }
+    LaunchedEffect(showVerify) {
+        if (!showVerify && rowHadFocus[0]) openFocus.requestWhenReady()
+    }
+
     // Delete is rare: it shows only on the row that has the cursor. Its place stays reserved, so the row never shifts.
     var rowFocused by remember { mutableStateOf(false) }
     val deleteAlpha by animateFloatAsState(
@@ -332,7 +360,10 @@ private fun PlaylistRow(
         label = "deleteAlpha",
     )
     Row(
-        modifier.fillMaxWidth().onFocusChanged { rowFocused = it.hasFocus },
+        modifier.fillMaxWidth().onFocusChanged {
+            rowFocused = it.hasFocus
+            if (it.hasFocus) rowHadFocus[0] = true else if (showVerifyNow) rowHadFocus[0] = false
+        },
         horizontalArrangement = Arrangement.spacedBy(14.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
@@ -342,17 +373,17 @@ private fun PlaylistRow(
             subtitleColor = statusColor,
             tint = if (failed) PrismColors.Danger else null,
             onClick = onOpen,
-            focusRequester = focusRequester,
+            focusRequester = openFocus,
             modifier = Modifier.weight(1f).testTag("open:" + playlist.id).focusMemory("playlist:" + playlist.id).returnItem(memory, index * 3),
         )
-        if (playlist.status != PlaylistStatus.OK && !checking) {
+        if (showVerify) {
             GlassButton(
                 text = stringResource(
                     if (playlist.status == PlaylistStatus.FAILED) R.string.action_retry else R.string.action_verify,
                 ),
                 onClick = onVerify,
                 emphasized = playlist.status == PlaylistStatus.UNVERIFIED,
-                modifier = Modifier.focusMemory("verify:" + playlist.id).returnItem(memory, index * 3 + 1),
+                modifier = Modifier.testTag("verify:" + playlist.id).focusMemory("verify:" + playlist.id).returnItem(memory, index * 3 + 1),
             )
         }
         if (confirming) {
