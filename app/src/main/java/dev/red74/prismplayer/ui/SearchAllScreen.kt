@@ -20,6 +20,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.focus.FocusRequester
+import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
@@ -70,6 +71,9 @@ fun SearchAllScreen(
     onOpenMovie: (Channel) -> Unit,
     onOpenShow: (Show) -> Unit,
     onBack: () -> Unit,
+    /** The words searched for lately, offered while the field is empty, and where a search that led somewhere is noted. */
+    recent: List<String> = emptyList(),
+    onRecord: (String) -> Unit = {},
 ) {
     val query = page.query
     val result = page.result
@@ -120,12 +124,20 @@ fun SearchAllScreen(
                     Modifier.fillMaxSize().verticalScroll(rememberScrollState()).confineFocus(),
                     verticalArrangement = Arrangement.spacedBy(8.dp),
                 ) {
+                    if (query.isBlank() && recent.isNotEmpty()) {
+                        PrismText(text = stringResource(R.string.search_recent), size = 20.sp, weight = FontWeight.SemiBold, color = PrismColors.TextSecondary, modifier = Modifier.padding(top = 6.dp))
+                        recent.forEachIndexed { i, term ->
+                            GlassSurface(onClick = { page.query = term }, modifier = Modifier.fillMaxWidth().focusMemory("r$i").testTag("recent:$i"), focusScale = 1.02f) {
+                                PrismText(text = term, size = 20.sp, weight = FontWeight.SemiBold, maxLines = 1)
+                            }
+                        }
+                    }
                     if (query.isNotBlank() && result.isEmpty) PrismText(text = stringResource(R.string.search_none), size = 20.sp, color = PrismColors.TextSecondary)
                     Section(R.string.search_all_channels, result.channels.isNotEmpty()) {
                         result.channels.forEachIndexed { i, channel ->
                             ResultRow(
                                 id = "c$i", logo = channel.logo, title = channel.name, subtitle = channel.group,
-                                onClick = { onPlay(result.channels, i) },
+                                onClick = { onRecord(query); onPlay(result.channels, i) },
                             )
                         }
                     }
@@ -139,7 +151,7 @@ fun SearchAllScreen(
                                 id = "p$i", logo = channel.logo, title = hit.programme.title,
                                 subtitle = programmeLine(hit, live, set, channel),
                                 onClick = {
-                                    if (live) onPlay(hit.channels, 0)
+                                    if (live) { onRecord(query); onPlay(hit.channels, 0) }
                                     else notice = if (toggleReminder(reminder)) on else off
                                 },
                             )
@@ -147,12 +159,12 @@ fun SearchAllScreen(
                     }
                     Section(R.string.search_all_movies, result.movies.isNotEmpty()) {
                         result.movies.forEachIndexed { i, movie ->
-                            ResultRow(id = "m$i", logo = movie.logo, title = VariantTags.of(movie.name).title, subtitle = movie.group, onClick = { onOpenMovie(movie) })
+                            ResultRow(id = "m$i", logo = movie.logo, title = VariantTags.of(movie.name).title, subtitle = movie.group, onClick = { onRecord(query); onOpenMovie(movie) })
                         }
                     }
                     Section(R.string.search_all_series, result.shows.isNotEmpty()) {
                         result.shows.forEachIndexed { i, show ->
-                            ResultRow(id = "s$i", logo = show.logo, title = VariantTags.of(show.title).title, subtitle = show.group, onClick = { onOpenShow(show) })
+                            ResultRow(id = "s$i", logo = show.logo, title = VariantTags.of(show.title).title, subtitle = show.group, onClick = { onRecord(query); onOpenShow(show) })
                         }
                     }
                 }

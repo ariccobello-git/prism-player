@@ -137,6 +137,7 @@ private fun PrismNavigation(
     // The open list as shown: its live groups arranged by the viewer (hidden ones left out, groups of their own first).
     val library by viewModel.shownLibrary.collectAsStateWithLifecycle()
     val channelPrefs by viewModel.channelPrefs.collectAsStateWithLifecycle()
+    val recentSearches by viewModel.recentSearches.collectAsStateWithLifecycle()
     val searchPage = remember { dev.red74.prismplayer.ui.SearchPage() }
     val nav by viewModel.nav.collectAsStateWithLifecycle()
     val epg by viewModel.epg.collectAsStateWithLifecycle()
@@ -406,6 +407,8 @@ private fun PrismNavigation(
                 page = searchPage,
                 search = viewModel::searchAll,
                 dataKey = epg to library.catalog,
+                recent = recentSearches,
+                onRecord = viewModel::recordSearch,
                 onPlay = { items, index ->
                     viewModel.play(items, index, false)
                     push(Screen.Player)

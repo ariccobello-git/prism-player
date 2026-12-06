@@ -1689,7 +1689,16 @@ private fun ShowDetail(
             ) {
                 itemsIndexed(episodes, key = { index, _ -> index }) { index, episode ->
                     GlassSurface(
-                        onClick = { onNav { it.copy(episodeUrl = episode.url, season = season, resume = false) } },
+                        // OK plays at once, as in the big apps. An episode already started opens its page instead:
+                        // there the viewer chooses between resuming and starting over.
+                        onClick = {
+                            if (WatchProgress.get(episode.url) == null) {
+                                onNav { it.copy(season = season, played = episode.url, resume = false) }
+                                onPlay(episodes, index, false)
+                            } else {
+                                onNav { it.copy(episodeUrl = episode.url, season = season, resume = false) }
+                            }
+                        },
                         modifier = Modifier.fillMaxWidth().returnItem(episodeMemory, index),
                         focusScale = 1.02f,
                     ) {
