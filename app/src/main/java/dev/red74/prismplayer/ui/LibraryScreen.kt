@@ -419,14 +419,14 @@ private fun TopBar(nav: LibraryNav, onNav: NavChange, tabMemory: ReturnFocus, on
                 modifier = Modifier.returnItem(tabMemory, tab.ordinal),
             )
         }
-        GlassIconButton(LineIcon.SEARCH, stringResource(R.string.search_all_button), onSearchAll, Modifier.returnItem(tabMemory, SEARCH_ALL_ID))
+        GlassButton(text = stringResource(R.string.search_label), onClick = onSearchAll, modifier = Modifier.returnItem(tabMemory, SEARCH_ALL_ID))
         GlassTextField(
             value = nav.query,
             onValueChange = { text ->
                 // The featured page has nothing to search: a search typed there looks through the live channels.
                 onNav { it.copy(tab = if (it.tab == LibraryTab.HIGHLIGHTS && text.isNotEmpty()) searchTab else it.tab, query = text.take(60), itemIndex = 0) }
             },
-            label = stringResource(R.string.search_label),
+            label = stringResource(R.string.filter_here),
             modifier = Modifier.weight(1f),
             imeAction = androidx.compose.ui.text.input.ImeAction.Search,
         )
@@ -441,6 +441,7 @@ private const val ON_DEMAND_LIVE_MAX = 300
 
 /** The tabs of the top row: Film and Serie are left out when the list has none of them, Live when the list is on demand. */
 internal fun visibleTabs(hasMovies: Boolean, hasSeries: Boolean, hasLive: Boolean = true): List<Pair<LibraryTab, Int>> = listOfNotNull(
+    LibraryTab.HIGHLIGHTS to R.string.showcase_title,
     (LibraryTab.LIVE to R.string.tab_live).takeIf { hasLive },
     (LibraryTab.MOVIES to R.string.tab_movies).takeIf { hasMovies },
     (LibraryTab.SERIES to R.string.tab_series).takeIf { hasSeries },
@@ -494,10 +495,7 @@ private fun LibraryBody(
             }
         }
 
-        LibraryTab.HIGHLIGHTS -> Column(Modifier.fillMaxSize(), verticalArrangement = Arrangement.spacedBy(10.dp)) {
-            ShowcaseDivider()
-            Box(Modifier.weight(1f).fillMaxWidth()) { HighlightsView(nav, onNav, onPlay, catalog) }
-        }
+        LibraryTab.HIGHLIGHTS -> Box(Modifier.fillMaxSize()) { HighlightsView(nav, onNav, onPlay, catalog) }
 
         LibraryTab.MOVIES -> {
             val names = remember(catalog) { catalog.movies.map { it.name } }

@@ -89,7 +89,7 @@ class LibraryFeaturedFocusTest {
     @Test
     fun theCursorStartsOnATabWhenTheListOpens() {
         show()
-        assertTrue("cursor should be on a tab, it is on ${focusedTexts()}", focusedTexts().any { it in setOf("Live", "Movies", "Series", "Favorites") })
+        assertTrue("cursor should be on a tab, it is on ${focusedTexts()}", focusedTexts().any { it in setOf("Showcase", "Live", "Movies", "Series", "Favorites") })
     }
 
     @Test

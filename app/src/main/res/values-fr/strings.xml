@@ -97,6 +97,7 @@
     <string name="tab_series">Séries</string>
     <string name="tab_favorites">Favoris</string>
     <string name="search_label">Rechercher</string>
+    <string name="filter_here">Filtrer</string>
     <string name="category_other">Autres</string>
     <string name="now_label">Maintenant</string>
     <string name="next_label">Ensuite</string>
@@ -271,7 +272,6 @@
     <string name="highlights_watch_on">Regarder · %1$s</string>
     <string name="follow_sports">Sports</string>
     <string name="follow_teams">Équipes et compétitions</string>
-    <string name="search_all_button">Rechercher partout</string>
     <string name="sport_prefs_done">Terminé</string>
     <string name="sport_prefs_hint">Choisissez un sport ou une équipe pour le suivre (étoile pleine). La rangée Pour vous ne montre que ce que vous suivez.</string>
     <string name="sport_prefs_team">Équipe ou compétition</string>

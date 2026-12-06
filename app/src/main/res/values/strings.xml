@@ -97,6 +97,7 @@
     <string name="tab_series">Series</string>
     <string name="tab_favorites">Favorites</string>
     <string name="search_label">Search</string>
+    <string name="filter_here">Filter</string>
     <string name="category_other">Other</string>
     <string name="now_label">Now</string>
     <string name="next_label">Next</string>
@@ -271,7 +272,6 @@
     <string name="highlights_watch_on">Watch now · %1$s</string>
     <string name="follow_sports">Sports</string>
     <string name="follow_teams">Teams and competitions</string>
-    <string name="search_all_button">Search everywhere</string>
     <string name="sport_prefs_done">Done</string>
     <string name="sport_prefs_hint">Tap a sport or a team to follow it (filled star). The For you row shows only what you follow.</string>
     <string name="sport_prefs_team">Team or competition</string>

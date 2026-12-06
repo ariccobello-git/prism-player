@@ -101,7 +101,7 @@ class LibraryFeaturedHomeTest {
         assertEquals(LibraryTab.HIGHLIGHTS, LibraryNav().tab)
         show()
         rule.onNodeWithText("Roma - Lazio").assertIsDisplayed()
-        for (tab in listOf("Live", "Movies", "Series", "Favorites")) rule.onNodeWithText(tab).assertIsDisplayed()
+        for (tab in listOf("Showcase", "Live", "Movies", "Series", "Favorites")) rule.onNodeWithText(tab).assertIsDisplayed()
         assertEquals(0, rule.onAllNodesWithText("Featured").fetchSemanticsNodes().size)
         assertEquals(0, rule.onAllNodesWithText("In evidenza").fetchSemanticsNodes().size)
         // the page sits under the tab row
