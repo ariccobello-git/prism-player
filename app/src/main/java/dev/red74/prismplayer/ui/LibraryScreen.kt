@@ -282,15 +282,16 @@ private fun LibraryContent(
     }
 
     PrismBackground {
-        GlassPanel(
+        // No glass frame around the library: the content uses the whole screen inside a safe margin (more posters).
+        Box(
             Modifier
                 .fillMaxSize()
-                .padding(PagePanelPadding),
+                .padding(start = LibraryMargin, top = 20.dp, end = LibraryMargin, bottom = 44.dp),
         ) {
             Column(
                 Modifier
                     .fillMaxSize()
-                    .padding(24.dp),
+                    .padding(horizontal = 8.dp),
                 verticalArrangement = Arrangement.spacedBy(14.dp),
             ) {
                 Column(
@@ -389,6 +390,9 @@ private fun LibraryContent(
         }
     }
 }
+
+/** Safe margin of the library page on a TV (overscan), now that no frame is drawn around it. */
+private val LibraryMargin = 40.dp
 
 @Composable
 private fun TopBar(nav: LibraryNav, onNav: NavChange, tabMemory: ReturnFocus, onSearchAll: () -> Unit, hasMovies: Boolean, hasSeries: Boolean, hasLive: Boolean, leading: @Composable () -> Unit = {}) {
