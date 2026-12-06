@@ -84,8 +84,15 @@ fun HomeScreen(
     LaunchedEffect(Unit) { (if (playlists.isEmpty()) addFocus else firstPlaylistFocus).requestWhenReady() }
     // A list just added (by pairing or by typing it) is the next thing to open or verify: the cursor goes to it.
     val lastPlaylistFocus = remember { FocusRequester() }
+    // The cursor memory (the Pair button we came from) restores a frame after the screen opens: it is told about
+    // the new list too, and the request waits a few frames so that it is the one that stays.
+    val focusMemory = LocalFocusMemory.current
+    val screenKey = LocalScreenKey.current
+    val justAdded = notice == Notice.PAIRED || notice == Notice.ADDED
+    if (justAdded) playlists.lastOrNull()?.let { focusMemory.last[screenKey] = "playlist:" + it.id }
     LaunchedEffect(notice, playlists.size) {
-        if ((notice == Notice.PAIRED || notice == Notice.ADDED) && playlists.isNotEmpty()) {
+        if (justAdded && playlists.isNotEmpty()) {
+            repeat(3) { androidx.compose.runtime.withFrameNanos { } }
             (if (playlists.size == 1) firstPlaylistFocus else lastPlaylistFocus).requestWhenReady()
         }
     }
