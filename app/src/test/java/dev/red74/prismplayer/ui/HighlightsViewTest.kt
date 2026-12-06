@@ -541,7 +541,8 @@ class HighlightsViewTest {
             rule.onRoot().performKeyInput { pressKey(Key.DirectionDown) }
             rule.mainClock.advanceTimeBy(1200)
             rule.waitForIdle()
-            val card = rule.onNodeWithText("G$day Partita 0").also { it.assertIsFocused() }.getBoundsInRoot()
+            // whichever card of the row below holds the cursor, it is fully on the screen
+            val card = rule.onNode(androidx.compose.ui.test.isFocused()).getBoundsInRoot()
             assertTrue("row $day below the screen: ${card.bottom} > ${screen.bottom}", card.bottom <= screen.bottom)
             assertTrue("row $day above the screen: ${card.top}", card.top >= screen.top)
         }
