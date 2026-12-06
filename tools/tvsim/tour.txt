@@ -1,14 +1,13 @@
-# group 5: Series, then the same path in Italian and French
+# group 6: film page with More like this
 key DPAD_DOWN DPAD_CENTER
 wait 4
 pair
 wait 5
 key DPAD_CENTER
 wait 25
-shot en-list
+shot list-open
 key DPAD_DOWN
 key DPAD_UP DPAD_UP DPAD_UP
-shot en-tabs
 key DPAD_RIGHT DPAD_RIGHT
 key DPAD_CENTER
 wait 4
@@ -17,69 +16,14 @@ key DPAD_CENTER
 wait 4
 key DPAD_CENTER
 wait 4
-shot en-posters
+shot posters
+key DPAD_CENTER
+wait 6
+shot film-page
 key DPAD_DOWN
-shot en-posters-down
-key DPAD_UP DPAD_UP DPAD_UP DPAD_UP DPAD_UP DPAD_UP DPAD_UP DPAD_UP
-key DPAD_RIGHT
-key DPAD_CENTER
-wait 4
-shot en-series
-key DPAD_DOWN DPAD_DOWN
-key DPAD_CENTER
-wait 4
-shot en-series-open
-locale it-IT
-key DPAD_CENTER
-wait 10
-shot it-list
-key DPAD_DOWN
-key DPAD_UP DPAD_UP DPAD_UP
-shot it-tabs
+shot film-page-down
 key DPAD_RIGHT DPAD_RIGHT
+shot film-page-right
 key DPAD_CENTER
-wait 4
-key DPAD_DOWN DPAD_DOWN
-key DPAD_CENTER
-wait 4
-key DPAD_CENTER
-wait 4
-shot it-posters
-key DPAD_DOWN
-shot it-posters-down
-key DPAD_UP DPAD_UP DPAD_UP DPAD_UP DPAD_UP DPAD_UP DPAD_UP DPAD_UP
-key DPAD_RIGHT
-key DPAD_CENTER
-wait 4
-shot it-series
-key DPAD_DOWN DPAD_DOWN
-key DPAD_CENTER
-wait 4
-shot it-series-open
-locale fr-FR
-key DPAD_CENTER
-wait 10
-shot fr-list
-key DPAD_DOWN
-key DPAD_UP DPAD_UP DPAD_UP
-shot fr-tabs
-key DPAD_RIGHT DPAD_RIGHT
-key DPAD_CENTER
-wait 4
-key DPAD_DOWN DPAD_DOWN
-key DPAD_CENTER
-wait 4
-key DPAD_CENTER
-wait 4
-shot fr-posters
-key DPAD_DOWN
-shot fr-posters-down
-key DPAD_UP DPAD_UP DPAD_UP DPAD_UP DPAD_UP DPAD_UP DPAD_UP DPAD_UP
-key DPAD_RIGHT
-key DPAD_CENTER
-wait 4
-shot fr-series
-key DPAD_DOWN DPAD_DOWN
-key DPAD_CENTER
-wait 4
-shot fr-series-open
+wait 5
+shot film-page-2
