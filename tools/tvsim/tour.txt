@@ -2,25 +2,24 @@ key DPAD_DOWN DPAD_CENTER
 wait 4
 pair
 wait 5
-shot paired
-key DPAD_RIGHT
-shot to-list
-key DPAD_RIGHT
-shot to-verify
-key DPAD_CENTER
+key DPAD_RIGHT DPAD_RIGHT DPAD_CENTER
 wait 12
 shot verified
-key DPAD_LEFT
-shot back-to-card
+key DPAD_RIGHT
+shot card
 key DPAD_CENTER
 wait 15
 shot list-opened
+gfxreset
 key DPAD_RIGHT
 shot r1
 key DPAD_RIGHT
 shot r2
 key DPAD_RIGHT
 shot r3
+key DPAD_RIGHT DPAD_RIGHT DPAD_RIGHT
+shot r6
+gfx row-scroll
 key DPAD_DOWN
 shot d1
 key DPAD_DOWN
@@ -29,33 +28,36 @@ key DPAD_DOWN
 shot d3
 key DPAD_DOWN
 shot d4
-key DPAD_UP DPAD_UP DPAD_UP DPAD_UP DPAD_UP
+key DPAD_DOWN
+shot d5
+key DPAD_UP DPAD_UP DPAD_UP DPAD_UP DPAD_UP DPAD_UP DPAD_UP
 shot up-top
-key DPAD_LEFT
-shot left1
-key DPAD_LEFT
-shot left2
+key DPAD_LEFT DPAD_LEFT DPAD_LEFT DPAD_LEFT DPAD_LEFT DPAD_LEFT DPAD_LEFT DPAD_LEFT
+shot far-left
 key DPAD_DOWN
 shot left-d1
-key DPAD_CENTER
-wait 4
-shot sel1
 key DPAD_DOWN
-shot sel-d
+shot left-d2
+key DPAD_CENTER
+wait 3
+shot left-ok2
 key DPAD_RIGHT
-shot sel-r
+shot left-ok2-r
 key DPAD_CENTER
 wait 8
-shot play1
+shot play-a
 key DPAD_CENTER
-shot play-controls
+shot play-b
 key DPAD_DOWN
-shot play-controls-d
+shot play-c
 key DPAD_RIGHT
-shot play-controls-r
+shot play-d
 key BACK
 wait 2
-shot after-back-1
+shot back1
 key BACK
 wait 2
-shot after-back-2
+shot back2
+key BACK
+wait 2
+shot back3
