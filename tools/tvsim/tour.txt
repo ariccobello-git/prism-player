@@ -14,19 +14,16 @@ key DPAD_RIGHT
 key DPAD_CENTER
 wait 3
 shot live
-key DPAD_UP
+key DPAD_UP DPAD_UP DPAD_UP
 key DPAD_RIGHT
 key DPAD_CENTER
 wait 4
 shot movies
-key DPAD_DOWN
-shot movies-down
-key DPAD_DOWN
-shot movies-down2
-key DPAD_UP DPAD_UP DPAD_UP DPAD_UP
-key DPAD_RIGHT
+key DPAD_DOWN DPAD_DOWN
 key DPAD_CENTER
 wait 4
-shot series
+shot movies-open
 key DPAD_DOWN
-shot series-down
+shot movies-open-down
+key DPAD_UP DPAD_UP DPAD_UP DPAD_UP DPAD_UP DPAD_UP
+shot movies-top
