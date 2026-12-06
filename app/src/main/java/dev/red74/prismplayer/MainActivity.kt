@@ -6,6 +6,17 @@ import android.view.KeyEvent
 import android.view.WindowManager
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
+import androidx.compose.foundation.background
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
+import dev.red74.prismplayer.player.FrameMeter
+import dev.red74.prismplayer.ui.PrismText
 import dev.red74.prismplayer.data.WatchNext
 import dev.red74.prismplayer.ui.IdleExit
 import dev.red74.prismplayer.ui.PrismTheme
@@ -38,7 +49,17 @@ class MainActivity : ComponentActivity() {
         if (savedInstanceState == null) takeLink(intent)
         setContent {
             PrismTheme {
-                PrismRoot()
+                Box {
+                    PrismRoot()
+                    FrameMeter.text?.let { line ->
+                        PrismText(
+                            text = line,
+                            size = 14.sp,
+                            modifier = Modifier.align(Alignment.TopEnd).padding(12.dp)
+                                .background(Color(0xCC000000), RoundedCornerShape(8.dp)).padding(horizontal = 10.dp, vertical = 4.dp),
+                        )
+                    }
+                }
             }
         }
     }
@@ -65,8 +86,14 @@ class MainActivity : ComponentActivity() {
         super.onPause()
     }
 
+    override fun onStart() {
+        super.onStart()
+        FrameMeter.start()
+    }
+
     override fun onStop() {
         super.onStop()
+        FrameMeter.stop()
         // The app held the screen on for as long as it was open; the system's inactivity timer (standby, screensaver)
         // would still count from the last key press, possibly hours ago. Restart it as the app leaves.
         ExitPulse.fire(this)

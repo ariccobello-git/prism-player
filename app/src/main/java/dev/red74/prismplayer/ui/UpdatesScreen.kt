@@ -28,6 +28,7 @@ import dev.red74.prismplayer.R
 import dev.red74.prismplayer.data.UpdateCheck
 import dev.red74.prismplayer.device.CodecScan
 import dev.red74.prismplayer.player.BufferPref
+import dev.red74.prismplayer.player.FrameMeter
 import dev.red74.prismplayer.player.FrameRatePref
 
 /**
@@ -145,6 +146,16 @@ fun UpdatesScreen(onBack: () -> Unit) {
                             body = stringResource(if (steady) R.string.buffer_on else R.string.buffer_off),
                             highlight = steady,
                             onClick = { BufferPref.set(!steady) },
+                        )
+                    }
+                    item {
+                        val meter = FrameMeter.enabled
+                        InfoRow(
+                            modifier = Modifier.returnItem(rows, 5 + codecs.size),
+                            title = stringResource(R.string.frame_meter_title),
+                            body = stringResource(if (meter) R.string.frame_meter_on else R.string.frame_meter_off),
+                            highlight = meter,
+                            onClick = { FrameMeter.set(!meter) },
                         )
                     }
                     item {
