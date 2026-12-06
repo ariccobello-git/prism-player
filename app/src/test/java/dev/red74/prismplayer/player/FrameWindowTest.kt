@@ -26,6 +26,6 @@ class FrameWindowTest {
         val w = FrameWindow()
         repeat(3) { w.add(16 * ms) }
         w.add(100 * ms)
-        assertEquals("39.0 ms · max 100 ms · 25% slow", w.summary())
+        assertEquals("37.0 ms · max 100 ms · 25% slow", w.summary())
     }
 }
