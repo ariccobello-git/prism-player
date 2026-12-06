@@ -97,6 +97,7 @@
     <string name="tab_series">Series</string>
     <string name="tab_favorites">Favorites</string>
     <string name="search_label">Search</string>
+    <string name="filter_here">Filter here</string>
     <string name="category_other">Other</string>
     <string name="now_label">Now</string>
     <string name="next_label">Next</string>

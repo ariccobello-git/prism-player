@@ -369,13 +369,6 @@ class HighlightsViewTest {
     }
 
     @Test
-    fun theShowcaseDividerNamesTheStripBelow() {
-        rule.setContent { PrismTheme { ShowcaseDivider() } }
-        rule.onNodeWithTag("showcaseDivider").assertIsDisplayed()
-        rule.onNodeWithText("SHOWCASE").assertIsDisplayed()
-    }
-
-    @Test
     fun keepingMovingAlongTheMenuNeverStealsTheCursor() {
         show()
         rule.waitForIdle()

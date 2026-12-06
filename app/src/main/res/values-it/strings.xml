@@ -97,6 +97,7 @@
     <string name="tab_series">Serie</string>
     <string name="tab_favorites">Preferiti</string>
     <string name="search_label">Cerca</string>
+    <string name="filter_here">Filtra qui</string>
     <string name="category_other">Altro</string>
     <string name="now_label">Ora</string>
     <string name="next_label">Dopo</string>

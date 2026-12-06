@@ -1,14 +1,12 @@
 package dev.red74.prismplayer.ui
 
 import androidx.compose.foundation.Canvas
-import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.size
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Path
@@ -17,8 +15,6 @@ import androidx.compose.ui.graphics.StrokeJoin
 import androidx.compose.ui.graphics.drawscope.DrawScope
 import androidx.compose.ui.graphics.drawscope.Fill
 import androidx.compose.ui.graphics.drawscope.Stroke
-import androidx.compose.ui.semantics.contentDescription
-import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
@@ -29,10 +25,10 @@ import kotlin.math.cos
 import kotlin.math.sin
 
 /**
- * The small symbols of the app (search, bell, star, play, check, close, more), drawn as thin rounded lines in the
+ * The small symbols of the app (bell, star, play, check, close, more), drawn as thin rounded lines in the
  * style of Apple's SF Symbols, so they look the same on every TV and never depend on a font having an emoji.
  */
-enum class LineIcon { SEARCH, BELL, BELL_ON, STAR, STAR_ON, PLAY, CHECK, CLOSE, MORE }
+enum class LineIcon { BELL, BELL_ON, STAR, STAR_ON, PLAY, CHECK, CLOSE, MORE }
 
 @Composable
 fun LineIcon(icon: LineIcon, modifier: Modifier = Modifier, size: Dp = 24.dp, color: Color = Color.White) {
@@ -44,10 +40,6 @@ private fun DrawScope.drawLineIcon(icon: LineIcon, color: Color) {
     val line = Stroke(width = s * 0.085f, cap = StrokeCap.Round, join = StrokeJoin.Round)
     fun p(x: Float, y: Float) = Offset(x * s, y * s)
     when (icon) {
-        LineIcon.SEARCH -> {
-            drawCircle(color, radius = s * 0.30f, center = p(0.42f, 0.42f), style = line)
-            drawLine(color, p(0.64f, 0.64f), p(0.88f, 0.88f), strokeWidth = line.width, cap = StrokeCap.Round)
-        }
         LineIcon.BELL, LineIcon.BELL_ON -> {
             val body = Path().apply {
                 moveTo(p(0.20f, 0.74f).x, p(0.20f, 0.74f).y)
@@ -104,28 +96,6 @@ private fun DrawScope.drawLineIcon(icon: LineIcon, color: Color) {
         LineIcon.MORE -> {
             for (x in listOf(0.22f, 0.5f, 0.78f)) drawCircle(color, radius = s * 0.075f, center = p(x, 0.5f))
         }
-    }
-}
-
-/** A round button holding one symbol; [description] is what a screen reader (and the tests) call it. */
-@Composable
-fun GlassIconButton(
-    icon: LineIcon,
-    description: String,
-    onClick: () -> Unit,
-    modifier: Modifier = Modifier,
-    focusRequester: FocusRequester? = null,
-    size: Dp = 56.dp,
-) {
-    GlassSurface(
-        onClick = onClick,
-        modifier = modifier.size(size).semantics { contentDescription = description },
-        focusRequester = focusRequester,
-        cornerRadius = size / 2,
-        contentPadding = PaddingValues(0.dp),
-        focusScale = 1.12f,
-    ) {
-        LineIcon(icon, Modifier.align(Alignment.Center), size = size * 0.5f)
     }
 }
 

@@ -246,29 +246,6 @@ fun HighlightsView(
     }
 }
 
-/**
- * The line between the part of the page above (the tabs: every channel, film and series of the list) and the showcase
- * below (what is on and what is new). Apple TV and Netflix set a showcase off the same way: a small caption and a
- * hairline that fades out, no box, so it separates without taking height or drawing attention.
- */
-@Composable
-fun ShowcaseDivider(modifier: Modifier = Modifier) {
-    Row(modifier.fillMaxWidth().testTag("showcaseDivider"), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(14.dp)) {
-        PrismText(
-            text = stringResource(R.string.showcase_title).uppercase(),
-            size = 14.sp,
-            weight = FontWeight.Bold,
-            color = PrismColors.TextSecondary,
-            maxLines = 1,
-        )
-        Box(
-            Modifier.weight(1f).height(1.dp).background(
-                Brush.horizontalGradient(listOf(Color.White.copy(alpha = 0.28f), PrismColors.Accent.copy(alpha = 0.12f), Color.Transparent)),
-            ),
-        )
-    }
-}
-
 /** One entry of the side menu: the page shown is filled, the cursor adds the white border. */
 @Composable
 private fun MenuItem(text: String, selected: Boolean, focusRequester: FocusRequester?, onFocused: () -> Unit = {}, onClick: () -> Unit) {

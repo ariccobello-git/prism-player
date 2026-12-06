@@ -1,4 +1,4 @@
-# header compaction check
+# group 1: showcase tab, one search wording
 key DPAD_DOWN DPAD_CENTER
 wait 4
 pair
@@ -6,39 +6,28 @@ wait 5
 key DPAD_CENTER
 wait 25
 shot list-open
-key DPAD_CENTER
-wait 3
-shot live-a
-key DPAD_DOWN DPAD_RIGHT DPAD_CENTER
-wait 3
-shot live-list
-key BACK
-wait 2
-shot live-back1
-key BACK
-wait 2
-key BACK
-wait 2
-shot live-back3
-key DPAD_UP
-shot tabs
-key DPAD_RIGHT
-shot tabs-r
-key DPAD_CENTER
-wait 3
-shot movies-a
-key DPAD_RIGHT
-key DPAD_CENTER
-wait 3
-shot movies-b
 key DPAD_DOWN
-shot movies-c
-key BACK
-wait 2
-key BACK
-wait 2
-key DPAD_LEFT
-shot left-of-tab
+shot hero
+key DPAD_DOWN
+shot hero-down
+key DPAD_UP DPAD_UP DPAD_UP
+shot up
+key DPAD_RIGHT
+shot right1
 key DPAD_CENTER
 wait 3
-shot back-pressed
+shot live
+key DPAD_UP
+shot live-up
+key BACK
+wait 2
+shot back1
+key BACK
+wait 2
+shot back2
+key DPAD_UP
+key DPAD_RIGHT DPAD_RIGHT DPAD_RIGHT DPAD_RIGHT DPAD_RIGHT
+shot to-search
+key DPAD_CENTER
+wait 3
+shot search-page

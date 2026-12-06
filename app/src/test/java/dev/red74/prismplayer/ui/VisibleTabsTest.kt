@@ -9,18 +9,18 @@ class VisibleTabsTest {
 
     @Test
     fun emptyFilmAndSerieTabsAreHidden() {
-        assertEquals(listOf(LibraryTab.LIVE, LibraryTab.FAVORITES), tabs(false, false))
+        assertEquals(listOf(LibraryTab.HIGHLIGHTS, LibraryTab.LIVE, LibraryTab.FAVORITES), tabs(false, false))
     }
 
     @Test
     fun onlyTheTabsWithContentAreShown() {
-        assertEquals(listOf(LibraryTab.LIVE, LibraryTab.MOVIES, LibraryTab.FAVORITES), tabs(true, false))
-        assertEquals(listOf(LibraryTab.LIVE, LibraryTab.SERIES, LibraryTab.FAVORITES), tabs(false, true))
+        assertEquals(listOf(LibraryTab.HIGHLIGHTS, LibraryTab.LIVE, LibraryTab.MOVIES, LibraryTab.FAVORITES), tabs(true, false))
+        assertEquals(listOf(LibraryTab.HIGHLIGHTS, LibraryTab.LIVE, LibraryTab.SERIES, LibraryTab.FAVORITES), tabs(false, true))
     }
 
     @Test
     fun fullListShowsEverythingInOrder() {
-        assertEquals(listOf(LibraryTab.LIVE, LibraryTab.MOVIES, LibraryTab.SERIES, LibraryTab.FAVORITES), tabs(true, true))
+        assertEquals(listOf(LibraryTab.HIGHLIGHTS, LibraryTab.LIVE, LibraryTab.MOVIES, LibraryTab.SERIES, LibraryTab.FAVORITES), tabs(true, true))
     }
 
     @Test
@@ -30,7 +30,7 @@ class VisibleTabsTest {
         assertEquals(true, showsLiveTab(5_000, hasMovies = true, hasSeries = true))
         assertEquals(true, showsLiveTab(12, hasMovies = false, hasSeries = false))
         assertEquals(
-            listOf(LibraryTab.MOVIES, LibraryTab.SERIES, LibraryTab.FAVORITES),
+            listOf(LibraryTab.HIGHLIGHTS, LibraryTab.MOVIES, LibraryTab.SERIES, LibraryTab.FAVORITES),
             visibleTabs(true, true, hasLive = false).map { it.first },
         )
     }
