@@ -23,7 +23,10 @@ key DPAD_DOWN DPAD_DOWN
 key DPAD_CENTER
 wait 4
 shot movies-open
+key DPAD_CENTER
+wait 4
+shot posters
 key DPAD_DOWN
-shot movies-open-down
-key DPAD_UP DPAD_UP DPAD_UP DPAD_UP DPAD_UP DPAD_UP
-shot movies-top
+shot posters-down
+key DPAD_RIGHT DPAD_RIGHT
+shot posters-right
