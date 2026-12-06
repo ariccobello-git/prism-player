@@ -766,32 +766,23 @@ private fun GroupBrowser(
         if (subRows.isEmpty()) IntArray(0)
         else intArrayOf(0) + displayOrder(subRows.drop(1).map { it.label }, nav.subSort).map { it + 1 }
     }
-    val mainWeight by animateFloatAsState(
-        targetValue = when (level) { 0 -> 1f; 1 -> 0.32f; else -> if (main.hasSubLevel) 0.2f else 0.27f },
-        animationSpec = tween(320), label = "mainWeight",
-    )
     // Once a sub-group is open its column is only as wide as its longest label and count ([S], Tutti 69...),
     // measured once per group, so the channel names get all the rest of the room.
     val measurer = rememberTextMeasurer()
     val density = LocalDensity.current
-    val subNeed = remember(subRows, measurer, density) {
-        if (subRows.isEmpty()) 0.dp else with(density) {
-            val labelStyle = TextStyle(fontSize = COMPACT_LABEL_SP.sp, fontWeight = FontWeight.SemiBold, fontFamily = PrismFont)
-            val countStyle = TextStyle(fontSize = COMPACT_COUNT_SP.sp, fontFamily = PrismFont)
-            val widest = subRows.take(200).maxOf { row ->
-                measurer.measure(row.label, labelStyle, maxLines = 1).size.width +
-                    measurer.measure(row.count.toString(), countStyle, maxLines = 1).size.width
-            }
-            // Text + compact padding (2 x 8) + gap before the count (6) + a little room for the focus zoom.
-            (widest.toDp() + 44.dp).coerceAtMost(240.dp)
-        }
-    }
+    val subNeed = remember(subRows, measurer, density) { compactColumnWidth(subRows, measurer, density) }
+    val mainNeed = remember(mainRows, measurer, density) { compactColumnWidth(mainRows, measurer, density) }
     // An adult group asks for the PIN first (when one is set); the pick waits here until it is right.
     var waiting by remember { mutableStateOf<(() -> Unit)?>(null) }
     fun guarded(locked: Boolean, open: () -> Unit) { if (locked) waiting = open else open() }
     waiting?.let { open -> PinUnlockDialog(onOpen = { waiting = null; open() }, onDismiss = { waiting = null }) }
     BoxWithConstraints(Modifier.fillMaxSize()) {
     val subFit = (subNeed / (maxWidth - 28.dp).coerceAtLeast(1.dp)).coerceIn(0.05f, 0.34f)
+    val mainFit = (mainNeed / (maxWidth - 28.dp).coerceAtLeast(1.dp)).coerceIn(0.05f, 0.3f)
+    val mainWeight by animateFloatAsState(
+        targetValue = when (level) { 0 -> 1f; 1 -> 0.32f; else -> mainFit },
+        animationSpec = tween(320), label = "mainWeight",
+    )
     val subWeight by animateFloatAsState(
         targetValue = if (level == 1) 0.68f else subFit,
         animationSpec = tween(320), label = "subWeight",
@@ -806,6 +797,7 @@ private fun GroupBrowser(
             resume = nav.resume,
             onResumed = { onNav { it.copy(resume = false) } },
             modifier = Modifier.weight(mainWeight).fillMaxHeight(),
+            compact = level >= 2,
             onLeft = null,
             onPick = { position ->
                 val i = mainOrder[position]
@@ -853,6 +845,23 @@ private fun GroupBrowser(
 }
 
 /** Text sizes of the sub-group column while a sub-group is open (it shrinks to fit them). */
+/**
+ * The width a group column needs once it is compact: its longest label and count (measured on the first 200 rows),
+ * plus compact padding (2 x 8), the gap before the count (6) and a little room for the focus zoom, at most 240 dp.
+ */
+private fun compactColumnWidth(rows: List<GroupRow>, measurer: androidx.compose.ui.text.TextMeasurer, density: androidx.compose.ui.unit.Density): androidx.compose.ui.unit.Dp {
+    if (rows.isEmpty()) return 0.dp
+    return with(density) {
+        val labelStyle = TextStyle(fontSize = COMPACT_LABEL_SP.sp, fontWeight = FontWeight.SemiBold, fontFamily = PrismFont)
+        val countStyle = TextStyle(fontSize = COMPACT_COUNT_SP.sp, fontFamily = PrismFont)
+        val widest = rows.take(200).maxOf { row ->
+            measurer.measure(row.label, labelStyle, maxLines = 1).size.width +
+                measurer.measure(row.count.toString(), countStyle, maxLines = 1).size.width
+        }
+        (widest.toDp() + 44.dp).coerceAtMost(240.dp)
+    }
+}
+
 private const val COMPACT_LABEL_SP = 15
 private const val COMPACT_COUNT_SP = 12
 

@@ -1,4 +1,4 @@
-# group 4 (no frame): showcase, live, movies, series
+# group 4 (no frame, narrow main column): showcase, live, movies, series
 key DPAD_DOWN DPAD_CENTER
 wait 4
 pair
