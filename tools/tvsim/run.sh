@@ -22,6 +22,7 @@ while IFS= read -r line; do
   case "$1" in
     key) shift; for k in "$@"; do key "$k"; sleep 0.7; done ;;
     wait) sleep "$2" ;;
+    text) adb shell input text "$2" </dev/null ;;
     shot) shot "$2" ;;
     dump) dump "$2" ;;
     gfxreset) adb shell dumpsys gfxinfo $PKG reset </dev/null >/dev/null ;;
