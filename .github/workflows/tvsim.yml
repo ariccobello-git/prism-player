@@ -3,7 +3,9 @@ name: TV simulation
 # Manual only: runs the app on an Android TV emulator (1080p, API 30) driven by remote-control key events
 # and saves screenshots. Emulator = same focus/key/layout behaviour as a TV, NOT the speed of the Xiaomi stick.
 on:
-  workflow_dispatch:
+  push:
+    branches: [claude/project-thread-3x8r33]
+    paths: ["tools/tvsim/**", ".github/workflows/tvsim.yml"]
 
 permissions:
   contents: read
