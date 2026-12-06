@@ -520,7 +520,10 @@ private fun LibraryBody(
                     val more by produceState(emptyList<Channel>(), catalog, movie.url) {
                         value = withContext(Dispatchers.IO) { sameGroupFilms(catalog, movie) }
                     }
-                    MovieDetail(movie, favorites, onNav, onPlay, onToggleFavorite, more)
+                    // One page per film: opening a related film starts a new page with the cursor on Play, not on Back.
+                    androidx.compose.runtime.key(movie.url) {
+                        MovieDetail(movie, favorites, onNav, onPlay, onToggleFavorite, more)
+                    }
                 }
                 catalog.movies.isEmpty() -> EmptyNote(R.string.library_empty)
                 query.isNotEmpty() && results.isEmpty() -> EmptyNote(R.string.search_none)

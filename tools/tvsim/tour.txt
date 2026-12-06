@@ -1,4 +1,4 @@
-# group 6: film page with More like this
+# group 6: film page with More like this (cursor on Play after opening a related film)
 key DPAD_DOWN DPAD_CENTER
 wait 4
 pair
