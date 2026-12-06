@@ -1,4 +1,4 @@
-# group 6: film page with More like this (cursor on Play after opening a related film)
+# group 7: showcase going down, preview keeps the cursor, film page preview
 key DPAD_DOWN DPAD_CENTER
 wait 4
 pair
@@ -7,23 +7,28 @@ key DPAD_CENTER
 wait 25
 shot list-open
 key DPAD_DOWN
-key DPAD_UP DPAD_UP DPAD_UP
-key DPAD_RIGHT DPAD_RIGHT
-key DPAD_CENTER
-wait 4
-key DPAD_DOWN DPAD_DOWN
-key DPAD_CENTER
-wait 4
-key DPAD_CENTER
-wait 4
-shot posters
-key DPAD_CENTER
-wait 6
-shot film-page
+wait 1
+shot s1
 key DPAD_DOWN
-shot film-page-down
-key DPAD_RIGHT DPAD_RIGHT
-shot film-page-right
-key DPAD_CENTER
-wait 5
-shot film-page-2
+wait 1
+shot s2
+key DPAD_DOWN
+wait 1
+shot s3
+key DPAD_DOWN
+wait 1
+shot s4
+key DPAD_DOWN
+wait 1
+shot s5
+key DPAD_DOWN
+wait 1
+shot s6
+key DPAD_UP DPAD_UP DPAD_UP DPAD_UP DPAD_UP DPAD_UP
+wait 1
+key DPAD_DOWN
+wait 6
+shot rest-on-card
+key DPAD_RIGHT
+wait 6
+shot rest-on-card2
