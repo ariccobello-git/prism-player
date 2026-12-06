@@ -1,0 +1,55 @@
+name: TV simulation
+
+# Manual only: runs the app on an Android TV emulator (1080p, API 30) driven by remote-control key events
+# and saves screenshots. Emulator = same focus/key/layout behaviour as a TV, NOT the speed of the Xiaomi stick.
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  sim:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with: { distribution: temurin, java-version: "17" }
+      - uses: android-actions/setup-android@v3
+        with: { packages: "platforms;android-36 build-tools;35.0.0" }
+      - uses: gradle/actions/setup-gradle@v4
+      - name: Build debug APK
+        run: ./gradlew --no-daemon :app:assembleDebug
+      - name: Fake panel and media
+        run: |
+          sudo apt-get update -qq && sudo apt-get install -y -qq ffmpeg >/dev/null
+          pip install pillow -q
+          mkdir -p media
+          ffmpeg -loglevel error -f lavfi -i testsrc2=size=1280x720:rate=25 -f lavfi -i sine=frequency=440 -t 600 \
+            -c:v libx264 -preset veryfast -pix_fmt yuv420p -c:a aac -movflags +faststart media/vod.mp4
+          ffmpeg -loglevel error -i media/vod.mp4 -c copy -f mpegts media/live.ts
+          nohup python3 tools/tvsim/mockpanel.py media 8099 >panel.log 2>&1 &
+          sleep 2; curl -s "http://127.0.0.1:8099/get.php" | head -3
+      - name: Enable KVM
+        run: |
+          echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
+          sudo udevadm control --reload-rules && sudo udevadm trigger --name-match=kvm
+      - name: Run on Android TV emulator
+        uses: reactivecircus/android-emulator-runner@v2
+        with:
+          api-level: 30
+          target: android-tv
+          arch: x86
+          profile: tv_1080p
+          ram-size: 3072M
+          disable-animations: false
+          emulator-options: -no-window -gpu swiftshader_indirect -noaudio -no-boot-anim -camera-back none
+          script: bash tools/tvsim/run.sh
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: tvsim
+          path: |
+            tvsim-out
+            panel.log

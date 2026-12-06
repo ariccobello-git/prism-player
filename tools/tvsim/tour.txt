@@ -1,0 +1,13 @@
+# exploratory first pass: what does an empty Home offer and how do we add a list
+shot home-0
+key DPAD_DOWN
+shot home-down
+key DPAD_UP DPAD_CENTER
+wait 3
+shot after-ok
+pair
+wait 1
+shot after-pair
+key BACK
+wait 2
+shot back
