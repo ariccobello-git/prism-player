@@ -27,6 +27,13 @@ def build():
             chans.append((n, nm))
             out.append('#EXTINF:-1 tvg-id="ch%d" tvg-name="%s" tvg-logo="http://%s/img/%d.png" group-title="%s",%s' % (n, nm, H, n, g, nm))
             out.append("http://%s/live/demo/demo/%d.ts" % (H, n))
+    for g in range(8):
+        for k in range(40):
+            n += 1
+            nm = "%s %d" % (["Canale", "Telecity", "Radio TV", "Local", "Meteo", "Music", "Shopping", "Arte"][g], k + 1)
+            chans.append((n, nm))
+            out.append('#EXTINF:-1 tvg-id="ch%d" tvg-name="%s" tvg-logo="http://%s/img/%d.png" group-title="%s",%s' % (n, nm, H, n, "IT| Altri %d" % (g + 1), nm))
+            out.append("http://%s/live/demo/demo/%d.ts" % (H, n))
     n = 1000
     for i, f in enumerate(FILMS):
         n += 1
@@ -48,7 +55,7 @@ def xmltv():
     x = ['<?xml version="1.0" encoding="UTF-8"?><tv>']
     for n, nm in CHANS:
         x.append('<channel id="ch%d"><display-name>%s</display-name></channel>' % (n, nm))
-        for k in range(12):
+        for k in range(6):
             a = now + datetime.timedelta(hours=k); b = a + datetime.timedelta(hours=1)
             x.append('<programme start="%s" stop="%s" channel="ch%d"><title>%s - blocco %d</title><desc>Programma di prova numero %d.</desc></programme>' % (f(a), f(b), n, nm, k, k))
     x.append("</tv>")
