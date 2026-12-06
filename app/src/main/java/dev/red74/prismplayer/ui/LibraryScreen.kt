@@ -36,6 +36,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableLongStateOf
 import androidx.compose.runtime.mutableStateOf
+import androidx.compose.ui.platform.testTag
 import androidx.compose.runtime.produceState
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
@@ -1495,6 +1496,8 @@ internal fun MovieDetail(
     val playFocus = remember { FocusRequester() }
     RequestFocusOnEnter(playFocus)
     val key = FavoriteKey.of(movie)
+    // True from the moment Play is pressed: the preview lets go of the line before the full-screen player opens.
+    var starting by remember { mutableStateOf(false) }
     val tags = remember(movie.name) { VariantTags.of(movie.name) }
     // One panel answer gives both the plot and what the file really is (resolution, audio language).
     val info by produceState<Pair<Boolean, dev.red74.prismplayer.data.FilmInfo?>>(false to null, movie.url) {
@@ -1522,6 +1525,7 @@ internal fun MovieDetail(
                     text = point?.let { stringResource(R.string.action_resume, formatTime(WatchProgress.resumeFrom(it))) }
                         ?: stringResource(R.string.action_play),
                     onClick = {
+                        starting = true
                         onNav { it.copy(resume = false) }
                         onPlay(listOf(movie), 0, false)
                     },
@@ -1532,6 +1536,7 @@ internal fun MovieDetail(
                     GlassButton(
                         text = stringResource(R.string.action_from_start),
                         onClick = {
+                            starting = true
                             WatchProgress.clear(movie.url)
                             onNav { it.copy(resume = false) }
                             onPlay(listOf(movie), 0, false)
@@ -1541,9 +1546,9 @@ internal fun MovieDetail(
                 StarButton(key in favorites, { onToggleFavorite(key) })
             }
             point?.let { ProgressLine(it.fraction, Modifier.width(320.dp)) }
-            PlotText(info.first, info.second?.plot, maxLines = if (more.isEmpty()) 10 else 5)
             if (more.isNotEmpty()) MoreLikeThis(more, onNav)
         }
+        VodSide(movie, info.first, info.second?.plot, stopped = starting)
     }
     }
 }
@@ -1590,6 +1595,29 @@ private fun MoreLikeThis(films: List<Channel>, onNav: NavChange) {
     }
 }
 
+/** How long a film or episode page is open before its preview starts. */
+internal const val VOD_PREVIEW_DELAY_MS = 3_000L
+
+/**
+ * The right side of a film or episode page: a few seconds after the page opens its preview starts (the film or
+ * episode itself, same single connection as every preview), and under it the plot. Nothing starts for a title marked
+ * unavailable, nor once Play was pressed ([stopped]); the room for the picture is there from the start (the title's
+ * logo holds it), so nothing moves when it arrives.
+ */
+@Composable
+private fun VodSide(channel: Channel, loaded: Boolean, plot: String?, stopped: Boolean) {
+    val blocked = FavoriteKey.of(channel) in LocalReachability.current.unavailable
+    var on by remember(channel.url) { mutableStateOf(false) }
+    LaunchedEffect(channel.url) {
+        delay(VOD_PREVIEW_DELAY_MS)
+        on = true
+    }
+    Column(Modifier.width(420.dp), verticalArrangement = Arrangement.spacedBy(14.dp)) {
+        HeroPreview(channel, active = on && !stopped && !blocked, Modifier.fillMaxWidth().testTag("vodPreview"))
+        PlotText(loaded, plot, maxLines = 9)
+    }
+}
+
 /** A thin bar with how much of a film or episode has been watched. */
 @Composable
 internal fun ProgressLine(fraction: Float, modifier: Modifier = Modifier) {
@@ -1627,7 +1655,9 @@ private fun EpisodeDetail(
     RequestFocusOnEnter(playFocus, key = episode.url)
     val episodes = remember(show, episode.season) { show.episodesOf(episode.season) }
     val start = episodes.indexOfFirst { it.url == episode.url }.coerceAtLeast(0)
+    var starting by remember { mutableStateOf(false) }
     val play = {
+        starting = true
         onNav { it.copy(resume = false) }
         onPlay(episodes, start, false)
     }
@@ -1671,8 +1701,8 @@ private fun EpisodeDetail(
                 }
             }
             point?.let { ProgressLine(it.fraction, Modifier.width(320.dp)) }
-            PlotText(info.first, info.second?.plot, maxLines = 8)
         }
+        VodSide(episode, info.first, info.second?.plot, stopped = starting)
     }
 }
 
