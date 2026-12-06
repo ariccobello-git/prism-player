@@ -81,10 +81,13 @@ fun HomeScreen(
     val listMemory = remember { ReturnFocus() }
     val menuScroll = rememberScrollState()
     // The list composes its rows a frame later than the menu: ask until the first row is there.
-    // A list just added (by pairing or by typing it) is the next thing to open or verify: the cursor starts on it.
-    val newListId = remember { if (notice == Notice.PAIRED || notice == Notice.ADDED) playlists.lastOrNull()?.id else null }
-    LaunchedEffect(Unit) {
-        if (newListId == null) (if (playlists.isEmpty()) addFocus else firstPlaylistFocus).requestWhenReady()
+    LaunchedEffect(Unit) { (if (playlists.isEmpty()) addFocus else firstPlaylistFocus).requestWhenReady() }
+    // A list just added (by pairing or by typing it) is the next thing to open or verify: the cursor goes to it.
+    val lastPlaylistFocus = remember { FocusRequester() }
+    LaunchedEffect(notice, playlists.size) {
+        if ((notice == Notice.PAIRED || notice == Notice.ADDED) && playlists.isNotEmpty()) {
+            (if (playlists.size == 1) firstPlaylistFocus else lastPlaylistFocus).requestWhenReady()
+        }
     }
     // Two levels side by side: the menu and the playlists. Back from the playlists goes to the menu.
     var listFocused by remember { mutableStateOf(false) }
@@ -229,8 +232,11 @@ fun HomeScreen(
                                 memory = listMemory,
                                 index = index,
                                 playlist = playlist,
-                                focusRequester = if (index == 0) firstPlaylistFocus else null,
-                                startsFocused = playlist.id == newListId,
+                                focusRequester = when (index) {
+                                    0 -> firstPlaylistFocus
+                                    playlists.lastIndex -> lastPlaylistFocus
+                                    else -> null
+                                },
                                 checking = playlist.id in verifying,
                                 onOpen = { onOpen(playlist.id) },
                                 onVerify = { onVerify(playlist.id) },
@@ -290,7 +296,6 @@ private fun PlaylistRow(
     playlist: SavedPlaylist,
     checking: Boolean,
     focusRequester: FocusRequester? = null,
-    startsFocused: Boolean = false,
     onOpen: () -> Unit,
     onVerify: () -> Unit,
     onDelete: () -> Unit,
@@ -339,7 +344,6 @@ private fun PlaylistRow(
     LaunchedEffect(showVerify) {
         if (!showVerify && rowHadFocus[0]) openFocus.requestWhenReady()
     }
-    LaunchedEffect(Unit) { if (startsFocused) openFocus.requestWhenReady() }
 
     // Delete is rare: it shows only on the row that has the cursor. Its place stays reserved, so the row never shifts.
     var rowFocused by remember { mutableStateOf(false) }

@@ -3,11 +3,9 @@ wait 4
 pair
 wait 5
 shot paired-focus
-key DPAD_RIGHT DPAD_CENTER
-wait 12
-shot after-verify
 key DPAD_CENTER
 wait 25
+shot list-open
 key DPAD_RIGHT DPAD_RIGHT
 key DPAD_CENTER
 wait 3
