@@ -1,6 +1,9 @@
 package dev.red74.prismplayer.ui
 
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.test.assertIsDisplayed
+import androidx.compose.ui.test.assertIsFocused
 import androidx.compose.ui.test.junit4.createComposeRule
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
@@ -87,5 +90,26 @@ class GuideGridTest {
         rule.onNodeWithText("Film serale").performClick()
         rule.waitForIdle()
         assertEquals("Film serale", reminded)
+    }
+
+    @Test
+    fun theCursorStartsOnWhatIsOnAirNotOnAnEarlierProgramme() {
+        val now = System.currentTimeMillis()
+        val start = GuideLayout.windowStart(now)
+        val channel = Channel("Rai Uno", "http://x/1", "Italia", tvgId = "rai1")
+        val epg = EpgData(
+            mapOf("rai1" to listOf(
+                Programme("Prima", start - 10 * min, now - 1, null),
+                Programme("Adesso", now - 1, now + 60 * min, null),
+            )),
+            emptyMap(),
+        )
+        val entry = FocusRequester()
+        rule.setContent {
+            GuideGrid(channels = listOf(channel), epg = epg, onPlay = {}, onReminder = { _, _ -> true }, firstFocus = entry)
+            LaunchedEffect(Unit) { entry.requestFocus() }
+        }
+        rule.waitForIdle()
+        rule.onNodeWithText("Adesso").assertIsFocused()
     }
 }
