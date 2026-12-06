@@ -1,4 +1,4 @@
-# group 1 (width fix): showcase tab, one search wording
+# group 4 (no frame, narrow main column, 124 dp posters): showcase, live, movies, series
 key DPAD_DOWN DPAD_CENTER
 wait 4
 pair
@@ -8,26 +8,25 @@ wait 25
 shot list-open
 key DPAD_DOWN
 shot hero
-key DPAD_DOWN
-shot hero-down
 key DPAD_UP DPAD_UP DPAD_UP
-shot up
+shot tabs
 key DPAD_RIGHT
-shot right1
 key DPAD_CENTER
 wait 3
 shot live
-key DPAD_UP
-shot live-up
-key BACK
-wait 2
-shot back1
-key BACK
-wait 2
-shot back2
-key DPAD_UP
-key DPAD_RIGHT DPAD_RIGHT DPAD_RIGHT DPAD_RIGHT
-shot to-search
+key DPAD_UP DPAD_UP DPAD_UP
+key DPAD_RIGHT
 key DPAD_CENTER
-wait 3
-shot search-page
+wait 4
+shot movies
+key DPAD_DOWN DPAD_DOWN
+key DPAD_CENTER
+wait 4
+shot movies-open
+key DPAD_CENTER
+wait 4
+shot posters
+key DPAD_DOWN
+shot posters-down
+key DPAD_RIGHT DPAD_RIGHT
+shot posters-right
