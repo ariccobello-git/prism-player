@@ -12,6 +12,7 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.itemsIndexed
@@ -107,7 +108,7 @@ internal fun GuideGrid(
     val reminders = ReminderStore.current
     val context = LocalContext.current
     val timeFormat = remember(context) { DateFormat.getTimeFormat(context) }
-    val labelWidth = 170.dp
+    val labelWidth = 200.dp
 
     Column(modifier.fillMaxSize(), verticalArrangement = Arrangement.spacedBy(8.dp)) {
         Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
@@ -124,12 +125,15 @@ internal fun GuideGrid(
             itemsIndexed(channels, key = { index, _ -> index }) { rowIndex, channel ->
                 val cells = remember(channel, start, epg) { GuideLayout.cells(epg.programmes(channel), start, end) }
                 Row(Modifier.fillMaxWidth().height(58.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                    Box(Modifier.width(labelWidth), contentAlignment = Alignment.CenterStart) {
+                    Row(Modifier.width(labelWidth), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                        Poster(channel.logo, Modifier.size(38.dp), fit = true)
                         PrismText(text = channel.name, size = 17.sp, weight = FontWeight.SemiBold, maxLines = 2)
                     }
                     Row(Modifier.weight(1f).horizontalScroll(scroll)) {
-                        var firstCell = true
-                        for (cell in cells) {
+                        // The cursor of the first row starts on what is on air now, not on a cut-off earlier block.
+                        val entry = cells.indexOfFirst { it.programme != null && it.startMs <= nowMs && nowMs < it.endMs }
+                            .takeIf { it >= 0 } ?: cells.indexOfFirst { it.programme != null }
+                        for ((cellIndex, cell) in cells.withIndex()) {
                             val p = cell.programme
                             if (p == null) {
                                 Spacer(Modifier.width(cell.widthDp.dp).height(58.dp))
@@ -138,8 +142,7 @@ internal fun GuideGrid(
                             val live = p.startMs <= nowMs && nowMs < p.endMs
                             val reminderId = remember(channel, p) { reminderFor(p.title, p.startMs, channel).id }
                             val reminderOn = !live && reminders.any { it.id == reminderId }
-                            val requester = if (rowIndex == 0 && firstCell) firstFocus else null
-                            firstCell = false
+                            val requester = if (rowIndex == 0 && cellIndex == entry) firstFocus else null
                             GlassSurface(
                                 onClick = { if (live) onPlay(rowIndex) else onReminder(channel, p) },
                                 modifier = Modifier.width(cell.widthDp.dp).height(58.dp).padding(end = 3.dp),

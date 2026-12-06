@@ -49,6 +49,7 @@ class PrismApp : Application(), ImageLoaderFactory {
         Taste.init(this)
         FrameRatePref.init(this)
         BufferPref.init(this)
+        dev.red74.prismplayer.player.FrameMeter.init(this)
         ContentInfo.init(this)
         CatchUpMarks.init(this)
         ReminderStore.init(this)
