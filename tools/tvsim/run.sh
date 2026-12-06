@@ -8,7 +8,9 @@ adb install -r "$APK" >/dev/null && echo installed
 adb shell settings put global window_animation_scale 1; adb shell settings put global transition_animation_scale 1
 adb shell wm size | tee "$OUT/wm.txt"; adb shell wm density >> "$OUT/wm.txt"; adb shell getprop ro.build.version.release >> "$OUT/wm.txt"
 n=0
-shot() { n=$((n+1)); adb exec-out screencap -p > "$OUT/$(printf %02d $n)-$1.png"; }
+shot() { n=$((n+1)); adb exec-out screencap -p > "$OUT/$(printf %02d $n)-$1.png" </dev/null
+  adb shell uiautomator dump /sdcard/u.xml </dev/null >/dev/null 2>&1; adb pull /sdcard/u.xml "$OUT/u.xml" >/dev/null 2>&1
+  echo "== $n $1" >> "$OUT/focus.log"; python3 -I tools/tvsim/focus.py "$OUT/u.xml" >> "$OUT/focus.log"; }
 key() { adb shell input keyevent "KEYCODE_$1" </dev/null; }
 dump() { adb shell uiautomator dump /sdcard/u.xml </dev/null >/dev/null 2>&1; adb pull /sdcard/u.xml "$OUT/${1}.xml" >/dev/null 2>&1; }
 adb logcat -c
