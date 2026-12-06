@@ -107,7 +107,7 @@ class GuideGridTest {
         val entry = FocusRequester()
         rule.setContent {
             GuideGrid(channels = listOf(channel), epg = epg, onPlay = {}, onReminder = { _, _ -> true }, firstFocus = entry)
-            LaunchedEffect(Unit) { entry.requestFocus() }
+            LaunchedEffect(Unit) { entry.requestWhenReady() }
         }
         rule.waitForIdle()
         rule.onNodeWithText("Adesso").assertIsFocused()
