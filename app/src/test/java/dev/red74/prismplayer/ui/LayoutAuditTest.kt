@@ -96,6 +96,32 @@ abstract class LayoutAuditBase {
     }
 
     @Test
+    fun theLibraryTabRowFitsItsBoxes() {
+        rule.setContent {
+            PrismTheme {
+                TopBar(
+                    LibraryNav(tab = LibraryTab.MOVIES), onNav = {}, tabMemory = ReturnFocus(), onSearchAll = {},
+                    hasMovies = true, hasSeries = true, hasLive = true,
+                    leading = { GlassButton(text = androidx.compose.ui.res.stringResource(dev.red74.prismplayer.R.string.action_back), onClick = {}) },
+                )
+            }
+        }
+        audit("tab row")
+    }
+
+    @Test
+    fun theFilmPageWithMoreLikeThisFitsItsBoxes() {
+        val film = Channel("Notte di stelle (2023)", "http://x/movie/u/p/1.mkv", "Azione", type = dev.red74.prismplayer.data.ContentType.MOVIE)
+        val more = (1..8).map { Channel("Un film con un titolo piuttosto lungo $it", "http://x/movie/u/p/${it + 1}.mkv", "Azione", type = dev.red74.prismplayer.data.ContentType.MOVIE) }
+        rule.setContent {
+            PrismTheme {
+                MovieDetail(film, emptySet(), onNav = {}, onPlay = { _, _, _ -> }, onToggleFavorite = {}, more = more)
+            }
+        }
+        audit("film page")
+    }
+
+    @Test
     fun theFeaturedPageFitsItsBoxes() {
         rule.setContent {
             CompositionLocalProvider(LocalHighlights provides data) {

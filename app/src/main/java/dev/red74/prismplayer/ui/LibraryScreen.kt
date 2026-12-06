@@ -396,7 +396,7 @@ private fun LibraryContent(
 private val LibraryMargin = 40.dp
 
 @Composable
-private fun TopBar(nav: LibraryNav, onNav: NavChange, tabMemory: ReturnFocus, onSearchAll: () -> Unit, hasMovies: Boolean, hasSeries: Boolean, hasLive: Boolean, leading: @Composable () -> Unit = {}) {
+internal fun TopBar(nav: LibraryNav, onNav: NavChange, tabMemory: ReturnFocus, onSearchAll: () -> Unit, hasMovies: Boolean, hasSeries: Boolean, hasLive: Boolean, leading: @Composable () -> Unit = {}) {
     val searchTab = visibleTabs(hasMovies, hasSeries, hasLive).first { it.first == LibraryTab.LIVE || it.first == LibraryTab.MOVIES || it.first == LibraryTab.SERIES || it.first == LibraryTab.FAVORITES }.first
     Row(
         Modifier.fillMaxWidth(),
@@ -1481,7 +1481,7 @@ private fun ItemGrid(
 }
 
 @Composable
-private fun MovieDetail(
+internal fun MovieDetail(
     movie: Channel,
     favorites: Set<String>,
     onNav: NavChange,
