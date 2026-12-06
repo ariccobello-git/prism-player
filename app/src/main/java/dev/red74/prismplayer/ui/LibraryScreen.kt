@@ -1429,7 +1429,7 @@ private fun ItemGrid(
     Column(Modifier.fillMaxSize().depthFocus().confineFocus(), verticalArrangement = Arrangement.spacedBy(8.dp)) {
         Box(Modifier.returnSection(androidx.compose.ui.focus.FocusDirection.Down to itemMemory)) { SortBar(nav, onNav, sortFocus) }
         LazyVerticalGrid(
-            columns = GridCells.Adaptive(140.dp),
+            columns = GridCells.Adaptive(124.dp),
             state = gridState,
             modifier = Modifier.weight(1f).fillMaxWidth().onFocusChanged { listFocused = it.hasFocus }.returnSection(),
             horizontalArrangement = Arrangement.spacedBy(14.dp),
