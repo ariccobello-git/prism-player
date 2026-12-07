@@ -339,9 +339,6 @@ private fun EventRows(
     val offset = if (hero != null) 1 else 0
     val listState = rememberLazyListState(initialFirstVisibleItemIndex = if (onHero) 0 else target.first + offset)
     val cardFocus = remember { FocusRequester() }
-    // Moving along a row slides the row by exactly one card and keeps the cursor on the same spot (like the big apps do).
-    // The row already has RowEdge of padding: the card under the cursor sits right at it, the previous one ends at the edge.
-    val anchoredRow = remember { AnchoredScroll(0f) }
     val heroFocus = remember { FocusRequester() }
     // The first card of the first row (the large card's "Down" goes there), and the sideways position of every row.
     val firstFocus = remember { FocusRequester() }
@@ -434,6 +431,11 @@ private fun EventRows(
     // Three whole cards fit a row, never a fourth one peeking in: the width comes from the room there is.
     BoxWithConstraints(Modifier.fillMaxSize()) {
     val cardWidth = ((maxWidth - RowEdge - RowGap * 2 - 12.dp) / 3).coerceAtLeast(160.dp)
+    // Moving along a row slides the row by exactly one card and keeps the cursor on the same spot (like the big apps do).
+    // The card under the cursor is lifted (1.06x, so it grows 3% of its width at each side): it is held so that its
+    // resting place is the row's edge padding, and the card before it ends right at the edge of the row, not inside it.
+    val density = androidx.compose.ui.platform.LocalDensity.current
+    val anchoredRow = remember(cardWidth, density) { AnchoredScroll(with(density) { (RowEdge - cardWidth * 0.03f).toPx() }) }
     CompositionLocalProvider(LocalBringIntoViewSpec provides NoAutoScroll) {
     LazyColumn(
         Modifier.fillMaxSize(),
