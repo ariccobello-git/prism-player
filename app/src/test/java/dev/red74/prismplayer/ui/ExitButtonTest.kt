@@ -1,10 +1,14 @@
 package dev.red74.prismplayer.ui
 
+import android.content.Context
+import android.provider.Settings
 import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.junit4.createComposeRule
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.performClick
+import androidx.test.core.app.ApplicationProvider
 import org.junit.Assert.assertTrue
+import org.junit.Before
 import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
@@ -20,6 +24,13 @@ import org.robolectric.annotation.Config
 class ExitButtonTest {
     @get:Rule
     val rule = createComposeRule()
+
+    @Before
+    fun animationsOn() {
+        // Keep system animations on, so the closing scene (with its "Esci" button) is shown instead of an instant close.
+        val context = ApplicationProvider.getApplicationContext<Context>()
+        runCatching { Settings.Global.putFloat(context.contentResolver, Settings.Global.ANIMATOR_DURATION_SCALE, 1f) }
+    }
 
     @Test
     fun theExitButtonEndsTheAppWithoutTheFullAnimation() {
