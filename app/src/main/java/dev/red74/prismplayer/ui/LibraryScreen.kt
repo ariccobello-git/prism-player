@@ -1594,6 +1594,7 @@ private fun MoreLikeThis(films: List<Channel>, onNav: NavChange) {
                     logo = film.logo,
                     title = VariantTags.of(film.name).title,
                     modifier = Modifier.width(cardW),
+                    compact = true,
                     onClick = { onNav { it.copy(movieUrl = film.url, resume = true) } },
                 )
             }
@@ -1604,10 +1605,13 @@ private fun MoreLikeThis(films: List<Channel>, onNav: NavChange) {
 /** Target width of a content card ("New films/series" type): a poster beside the title. */
 internal val ContentCardWidth = 240.dp
 private val ContentCardHeight = 138.dp
+/** A slimmer card for the "Similar films" row on a film or episode page, so the moving backdrop behind it stays visible. */
+private val ContentCardHeightCompact = 92.dp
 
 /**
  * A content card in the "New films/series" style: the poster on the left, the name beside it on up to two lines so it
  * is always read whole. Shared by the film "Similar films" row and the on-demand Film and Series grids.
+ * [compact] makes it a single slim row for the "Similar films" strip, so it does not cover the page's moving backdrop.
  */
 @Composable
 internal fun ContentRowCard(
@@ -1617,21 +1621,22 @@ internal fun ContentRowCard(
     favorite: Boolean = false,
     badges: List<String> = emptyList(),
     subtitle: String? = null,
+    compact: Boolean = false,
     onFocused: () -> Unit = {},
     onClick: () -> Unit,
 ) {
     GlassSurface(
         onClick = onClick,
-        modifier = modifier.height(ContentCardHeight),
+        modifier = modifier.height(if (compact) ContentCardHeightCompact else ContentCardHeight),
         onFocused = onFocused,
         tint = if (favorite) PrismColors.Favorite else null,
         focusScale = 1.04f,
         glass = false,
     ) {
-        Row(Modifier.fillMaxSize(), horizontalArrangement = Arrangement.spacedBy(12.dp), verticalAlignment = Alignment.CenterVertically) {
-            Poster(logo, Modifier.width(72.dp).height(104.dp))
-            Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(6.dp)) {
-                PrismText(text = title, size = 17.sp, weight = FontWeight.SemiBold, maxLines = 2)
+        Row(Modifier.fillMaxSize(), horizontalArrangement = Arrangement.spacedBy(if (compact) 10.dp else 12.dp), verticalAlignment = Alignment.CenterVertically) {
+            Poster(logo, Modifier.width(if (compact) 52.dp else 72.dp).height(if (compact) 76.dp else 104.dp))
+            Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(if (compact) 4.dp else 6.dp)) {
+                PrismText(text = title, size = if (compact) 15.sp else 17.sp, weight = FontWeight.SemiBold, maxLines = 2)
                 if (badges.isNotEmpty()) Badges(badges, compact = true, max = 4)
                 subtitle?.let { PrismText(text = it, size = 14.sp, color = PrismColors.TextSecondary, maxLines = 1) }
             }
