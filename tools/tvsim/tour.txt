@@ -1,4 +1,4 @@
-# group 11: poster grid scrolling down and up
+# group 12: focused poster, no dark box
 key DPAD_DOWN DPAD_CENTER
 wait 4
 pair
