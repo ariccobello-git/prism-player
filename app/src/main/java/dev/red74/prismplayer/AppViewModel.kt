@@ -150,6 +150,8 @@ data class LibraryNav(
     val returnKey: String? = null,
     /** Which kind of the featured events page is open: index into the kinds that have events. */
     val highlightKind: Int = 0,
+    /** Which favourites the Favourites tab opens on: true on demand (it was opened from Movies or Series), false Live, null by what there is. */
+    val favVod: Boolean? = null,
 )
 
 /** What the full-screen player plays: a list (a category, a season) and where to start in it. */

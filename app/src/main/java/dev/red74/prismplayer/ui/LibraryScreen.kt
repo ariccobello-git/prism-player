@@ -36,6 +36,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableLongStateOf
 import androidx.compose.runtime.mutableStateOf
+import androidx.compose.ui.platform.testTag
 import androidx.compose.runtime.produceState
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
@@ -417,6 +418,8 @@ internal fun TopBar(nav: LibraryNav, onNav: NavChange, tabMemory: ReturnFocus, o
                             tab = tab, category = 0, level = 0, sub = 0, itemIndex = 0, movieUrl = null,
                             showTitle = null, showGroup = null, episodeUrl = null, season = -1, query = "", resume = true,
                             origin = null, returnKey = null,
+                            // Favourites opens on the kind of content the viewer was just browsing.
+                            favVod = if (tab == LibraryTab.FAVORITES) (it.tab == LibraryTab.MOVIES || it.tab == LibraryTab.SERIES) else it.favVod,
                         )
                     }
                 },
@@ -1495,6 +1498,8 @@ internal fun MovieDetail(
     val playFocus = remember { FocusRequester() }
     RequestFocusOnEnter(playFocus)
     val key = FavoriteKey.of(movie)
+    // True from the moment Play is pressed: the preview lets go of the line before the full-screen player opens.
+    var starting by remember { mutableStateOf(false) }
     val tags = remember(movie.name) { VariantTags.of(movie.name) }
     // One panel answer gives both the plot and what the file really is (resolution, audio language).
     val info by produceState<Pair<Boolean, dev.red74.prismplayer.data.FilmInfo?>>(false to null, movie.url) {
@@ -1522,6 +1527,7 @@ internal fun MovieDetail(
                     text = point?.let { stringResource(R.string.action_resume, formatTime(WatchProgress.resumeFrom(it))) }
                         ?: stringResource(R.string.action_play),
                     onClick = {
+                        starting = true
                         onNav { it.copy(resume = false) }
                         onPlay(listOf(movie), 0, false)
                     },
@@ -1532,6 +1538,7 @@ internal fun MovieDetail(
                     GlassButton(
                         text = stringResource(R.string.action_from_start),
                         onClick = {
+                            starting = true
                             WatchProgress.clear(movie.url)
                             onNav { it.copy(resume = false) }
                             onPlay(listOf(movie), 0, false)
@@ -1541,9 +1548,9 @@ internal fun MovieDetail(
                 StarButton(key in favorites, { onToggleFavorite(key) })
             }
             point?.let { ProgressLine(it.fraction, Modifier.width(320.dp)) }
-            PlotText(info.first, info.second?.plot, maxLines = if (more.isEmpty()) 10 else 5)
             if (more.isNotEmpty()) MoreLikeThis(more, onNav)
         }
+        VodSide(movie, info.first, info.second?.plot, stopped = starting)
     }
     }
 }
@@ -1590,6 +1597,29 @@ private fun MoreLikeThis(films: List<Channel>, onNav: NavChange) {
     }
 }
 
+/** How long a film or episode page is open before its preview starts. */
+internal const val VOD_PREVIEW_DELAY_MS = 3_000L
+
+/**
+ * The right side of a film or episode page: a few seconds after the page opens its preview starts (the film or
+ * episode itself, same single connection as every preview), and under it the plot. Nothing starts for a title marked
+ * unavailable, nor once Play was pressed ([stopped]); the room for the picture is there from the start (the title's
+ * logo holds it), so nothing moves when it arrives.
+ */
+@Composable
+private fun VodSide(channel: Channel, loaded: Boolean, plot: String?, stopped: Boolean) {
+    val blocked = FavoriteKey.of(channel) in LocalReachability.current.unavailable
+    var on by remember(channel.url) { mutableStateOf(false) }
+    LaunchedEffect(channel.url) {
+        delay(VOD_PREVIEW_DELAY_MS)
+        on = true
+    }
+    Column(Modifier.width(420.dp), verticalArrangement = Arrangement.spacedBy(14.dp)) {
+        HeroPreview(channel, active = on && !stopped && !blocked, Modifier.fillMaxWidth().testTag("vodPreview"))
+        PlotText(loaded, plot, maxLines = 9)
+    }
+}
+
 /** A thin bar with how much of a film or episode has been watched. */
 @Composable
 internal fun ProgressLine(fraction: Float, modifier: Modifier = Modifier) {
@@ -1627,7 +1657,9 @@ private fun EpisodeDetail(
     RequestFocusOnEnter(playFocus, key = episode.url)
     val episodes = remember(show, episode.season) { show.episodesOf(episode.season) }
     val start = episodes.indexOfFirst { it.url == episode.url }.coerceAtLeast(0)
+    var starting by remember { mutableStateOf(false) }
     val play = {
+        starting = true
         onNav { it.copy(resume = false) }
         onPlay(episodes, start, false)
     }
@@ -1671,8 +1703,8 @@ private fun EpisodeDetail(
                 }
             }
             point?.let { ProgressLine(it.fraction, Modifier.width(320.dp)) }
-            PlotText(info.first, info.second?.plot, maxLines = 8)
         }
+        VodSide(episode, info.first, info.second?.plot, stopped = starting)
     }
 }
 
@@ -1829,25 +1861,33 @@ private fun FavoritesView(
     val found = LocalFavoriteList.current
     val teamsFocus = remember { FocusRequester() }
     LaunchedEffect(focusTeams) { if (focusTeams && onTeams != null) teamsFocus.requestWhenReady() }
-    val teamsButton: @Composable () -> Unit = {
-        if (onTeams != null) GlassButton(text = stringResource(R.string.sport_prefs_button), onClick = onTeams, focusRequester = teamsFocus)
+    // Live and on demand are kept apart: on demand a favourite is only a film, series or episode whose star is lit.
+    var chosen by remember { mutableStateOf<Boolean?>(null) }
+    var scopeChanged by remember { mutableStateOf(false) }
+    val vod = chosen ?: nav.favVod ?: (found != null && found.entries.none { it.channel?.type == dev.red74.prismplayer.data.ContentType.LIVE })
+    val scopeButtons: @Composable () -> Unit = {
+        GlassButton(text = stringResource(R.string.tab_live), onClick = { scopeChanged = true; chosen = false }, emphasized = !vod)
+        GlassButton(text = stringResource(R.string.favorites_on_demand), onClick = { scopeChanged = true; chosen = true }, emphasized = vod)
+        // Followed sports and teams belong to Live only.
+        if (!vod && onTeams != null) GlassButton(text = stringResource(R.string.sport_prefs_button), onClick = onTeams, focusRequester = teamsFocus)
     }
     if (favorites.isEmpty() || found == null) {
         Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
-            teamsButton()
+            Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) { scopeButtons() }
             EmptyNote(if (favorites.isEmpty()) R.string.favorites_empty else R.string.favorites_loading)
         }
         return
     }
-    val entries = remember(found, query, nav.sort) {
+    val entries = remember(found, query, nav.sort, vod) {
         found.entries.map { Entry(it.channel, it.show) }
+            .filter { (it.channel?.type != dev.red74.prismplayer.data.ContentType.LIVE) == vod }
             .let { all -> if (query.isEmpty()) all else all.filter { it.title.contains(query, ignoreCase = true) } }
             .sortedBy(nav.sort) { it.title }
     }
     if (entries.isEmpty()) {
         Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
-            teamsButton()
-            EmptyNote(R.string.search_none)
+            Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) { scopeButtons() }
+            EmptyNote(if (query.isEmpty()) R.string.favorites_empty else R.string.search_none)
         }
         return
     }
@@ -1869,7 +1909,11 @@ private fun FavoritesView(
     val listState = androidx.compose.foundation.lazy.rememberLazyListState(initialFirstVisibleItemIndex = target)
     // Up to the tabs and down again lands on the favourite it left.
     val rowMemory = remember(listState) { ReturnFocus(visible = { id -> listState.layoutInfo.visibleItemsInfo.any { it.index == id } }) }
-    LaunchedEffect(entries.size) { rowMemory.requester(target).requestWhenReady() }
+    LaunchedEffect(entries.size) {
+        // Switching between Live and on demand keeps the cursor on the button that was pressed.
+        if (scopeChanged) { scopeChanged = false; return@LaunchedEffect }
+        rowMemory.requester(target).requestWhenReady()
+    }
     val sortAtStart = remember { nav.sort }
     LaunchedEffect(nav.sort) { if (nav.sort != sortAtStart) listState.scrollToItem(0) }
     val unavailable = LocalReachability.current.unavailable
@@ -1878,7 +1922,7 @@ private fun FavoritesView(
     Box(Modifier.returnSection(androidx.compose.ui.focus.FocusDirection.Down to rowMemory)) {
         Row(horizontalArrangement = Arrangement.spacedBy(12.dp), verticalAlignment = Alignment.CenterVertically) {
             SortButton(nav.sort) { mode -> onNav { it.copy(sort = mode) } }
-            teamsButton()
+            scopeButtons()
         }
     }
     LazyColumn(Modifier.weight(1f).fillMaxWidth().returnSection(), state = listState, verticalArrangement = Arrangement.spacedBy(8.dp)) {

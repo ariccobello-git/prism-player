@@ -11,7 +11,10 @@ import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
+import androidx.compose.ui.test.assertCountEquals
 import androidx.compose.ui.test.assertIsDisplayed
+import androidx.compose.ui.test.hasTestTag
+import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.assertTextContains
 import androidx.compose.ui.test.assertIsFocused
 import androidx.compose.ui.test.getBoundsInRoot
@@ -491,7 +494,7 @@ class HighlightsViewTest {
     }
 
     @Test
-    fun aLiveCardTheCursorRestsOnTakesTheLargeCardAndTheCursorFollows() {
+    fun aLiveCardTheCursorRestsOnIsShownInTheLargeCardAndTheCursorStaysOnIt() {
         val second = listOf(
             HighlightEvent(HighlightKind.SPORT, "Roma - Lazio", null, onAirStart, onAirStart + 7_200_000L, 50, listOf(sky)),
             HighlightEvent(HighlightKind.SPORT, "Inter - Juventus", null, onAirStart, onAirStart + 7_200_000L, 40, listOf(dazn)),
@@ -505,15 +508,44 @@ class HighlightsViewTest {
         rule.onNodeWithTag("hero").assertTextContains("Roma - Lazio", substring = true)
         rule.mainClock.advanceTimeBy(PREVIEW_DWELL_MS + 1000)
         rule.waitForIdle()
+        // the large card now shows it with its preview, and the cursor has not moved
         rule.onNodeWithTag("hero").assertTextContains("Inter - Juventus", substring = true)
-        rule.onNodeWithText("Inter - Juventus").assertIsFocused()
-        // the old large card goes down into the rows
-        rule.onNodeWithText("Roma - Lazio").assertIsDisplayed()
-        // the cursor stays on the promoted card, and so does the preview, also some seconds later
+        rule.onAllNodesWithText("Inter - Juventus").assertCountEquals(2)
+        rule.onNode(hasText("Inter - Juventus") and !hasTestTag("hero")).assertIsFocused()
         rule.mainClock.advanceTimeBy(5_000)
         rule.waitForIdle()
-        rule.onNodeWithText("Inter - Juventus").assertIsFocused()
+        rule.onNode(hasText("Inter - Juventus") and !hasTestTag("hero")).assertIsFocused()
         rule.onNodeWithTag("heroPreview", useUnmergedTree = true).assertIsDisplayed()
+    }
+
+    /** Six days of events not yet started: more rows than fit on the screen. */
+    private fun manyDays(): HighlightsData {
+        val base = System.currentTimeMillis() + 120_000L
+        val events = (0 until 6).flatMap { day ->
+            (0 until 6).map { n ->
+                HighlightEvent(HighlightKind.SPORT, "G$day Partita $n", null, base + day * 86_400_000L + n * 1_000L, base + day * 86_400_000L + 7_200_000L + n * 1_000L, 50 - n, listOf(sky))
+            }
+        }
+        return HighlightsData(mapOf(HighlightKind.SPORT to events))
+    }
+
+    @Test
+    fun goingDownRowAfterRowTheCursorAlwaysStaysOnTheScreen() {
+        show(manyDays())
+        rule.waitForIdle()
+        val screen = rule.onRoot().getBoundsInRoot()
+        rule.onNodeWithText("G0 Partita 1").performSemanticsAction(SemanticsActions.RequestFocus)
+        rule.mainClock.advanceTimeBy(1000)
+        rule.waitForIdle()
+        for (day in 1..5) {
+            rule.onRoot().performKeyInput { pressKey(Key.DirectionDown) }
+            rule.mainClock.advanceTimeBy(1200)
+            rule.waitForIdle()
+            // whichever card of the row below holds the cursor, it is fully on the screen
+            val card = rule.onNode(androidx.compose.ui.test.isFocused()).getBoundsInRoot()
+            assertTrue("row $day below the screen: ${card.bottom} > ${screen.bottom}", card.bottom <= screen.bottom)
+            assertTrue("row $day above the screen: ${card.top}", card.top >= screen.top)
+        }
     }
 
     @Test

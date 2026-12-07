@@ -333,16 +333,18 @@ private fun EventRows(
     // is on air does it fall back to the first event of the page.
     val defaultHero = pageRows.firstNotNullOfOrNull { row -> row.events.firstOrNull { it.isLive(nowMs) } }
         ?: pageRows.firstOrNull()?.events?.firstOrNull()
-    // A card the cursor rested on for a while takes the place of the large one (with its preview).
-    var promoted by remember { mutableStateOf<HighlightEvent?>(null) }
-    val hero = promoted?.takeIf { p -> pageRows.any { row -> p in row.events } } ?: defaultHero
+    // The large card keeps its place in the page; a card the cursor rests on for a while is shown in it (with its
+    // preview) WITHOUT the cursor leaving that card (see [previewEvent]).
+    val hero = defaultHero
     val rows = remember(pageRows, hero) {
         if (hero == null) pageRows else pageRows.map { row -> row.copy(events = row.events.filter { it != hero }) }.filter { it.events.isNotEmpty() }
     }
     // The event the cursor is on (null when it is elsewhere) and whether the large card is playing its preview.
     var focusedEvent by remember { mutableStateOf<HighlightEvent?>(null) }
     var previewing by remember { mutableStateOf(false) }
-    var refocus by remember { mutableIntStateOf(0) }
+    // The card of a row whose preview plays in the large card; null: the large card shows its own event.
+    var previewEvent by remember { mutableStateOf<HighlightEvent?>(null) }
+    val shown = previewEvent?.takeIf { p -> pageRows.any { row -> p in row.events } } ?: hero
     // The row the cursor is on (-1: the large card), so the page moves up or down once per row change and never when the cursor moves along a row.
     var focusedRow by remember { mutableIntStateOf(-2) }
     val played = nav.played
@@ -375,44 +377,35 @@ private fun EventRows(
         }
     }
 
+    // Where the cursor is, never where the preview is: the cursor stays on the card it was on; the preview plays in
+    // the large card, and the viewer moves the cursor where they want.
+    var heroHasFocus by remember { mutableStateOf(false) }
     LaunchedEffect(focusedEvent, hero, nowMs / 60_000L) {
         val f = focusedEvent
         val live = f != null && f.isLive(nowMs)
         if (f == null || !live) {
             previewing = false
+            previewEvent = null
             return@LaunchedEffect
         }
-        if (f == hero) {
+        if (heroHasFocus) {
+            // On the large card: its own preview (or the one of the card it is showing).
             if (!previewing) {
                 delay(PREVIEW_DWELL_MS)
                 previewing = true
             }
-        } else {
+        } else if (f != previewEvent) {
             previewing = false
+            previewEvent = null
             delay(PREVIEW_DWELL_MS)
-            // The card goes up into the large one and the cursor follows it, so the next move starts from there.
-            promoted = f
+            previewEvent = f
             previewing = true
-            refocus++
         }
     }
 
-    // The cursor follows the promoted card. It runs in its own effect: the promotion changes `hero`, which restarts the
-    // effect above, and a focus move made there was cancelled half way (the cursor ended on "Indietro").
-    var heroHasFocus by remember { mutableStateOf(false) }
     // The menu asks to move on to the large card (the page followed the cursor and the cursor rested there).
     LaunchedEffect(enter) {
         if (enter == 0 || hero == null) return@LaunchedEffect
-        listState.scrollToItem(0)
-        repeat(60) {
-            withFrameNanos { }
-            if (heroHasFocus) return@LaunchedEffect
-            runCatching { heroFocus.requestFocus() }
-        }
-    }
-
-    LaunchedEffect(refocus) {
-        if (refocus == 0) return@LaunchedEffect
         listState.scrollToItem(0)
         repeat(60) {
             withFrameNanos { }
@@ -425,7 +418,12 @@ private fun EventRows(
         if (focusedRow < -1) return@LaunchedEffect
         val index = if (focusedRow < 0) 0 else focusedRow + offset
         val info = listState.layoutInfo
-        val item = info.visibleItemsInfo.firstOrNull { it.index == index } ?: return@LaunchedEffect
+        val item = info.visibleItemsInfo.firstOrNull { it.index == index }
+        if (item == null) {
+            // The row is not on screen at all (not even partly): bring it in, so the cursor never ends up out of sight.
+            listState.animateScrollToItem(index)
+            return@LaunchedEffect
+        }
         val delta = when {
             item.offset < info.viewportStartOffset -> (item.offset - info.viewportStartOffset).toFloat()
             item.offset + item.size > info.viewportEndOffset -> (item.offset + item.size - info.viewportEndOffset).toFloat()
@@ -454,14 +452,14 @@ private fun EventRows(
         state = listState,
         verticalArrangement = Arrangement.spacedBy(10.dp),
     ) {
-        if (hero != null) item(key = "hero") {
-            val onAir = hero.isLive(nowMs)
-            val reminder = remember(hero) { reminderFor(hero.title, hero.startMs, hero.channels.first()) }
+        if (hero != null && shown != null) item(key = "hero") {
+            val onAir = shown.isLive(nowMs)
+            val reminder = remember(shown) { reminderFor(shown.title, shown.startMs, shown.channels.first()) }
             HeroCard(
-                event = hero,
+                event = shown,
                 live = onAir,
                 nowMs = nowMs,
-                liked = pageRows.firstOrNull { hero in it.events }?.forYou == true,
+                liked = pageRows.firstOrNull { shown in it.events }?.forYou == true,
                 reminder = if (onAir) null else reminders.any { it.id == reminder.id },
                 focusRequester = heroFocus,
                 previewing = previewing,
@@ -481,12 +479,12 @@ private fun EventRows(
                 onFocusChange = { has ->
                     heroHasFocus = has
                     if (has) focusedRow = -1
-                    focusedEvent = if (has) hero else if (focusedEvent == hero) null else focusedEvent
+                    focusedEvent = if (has) shown else if (focusedEvent == shown) null else focusedEvent
                 },
                 onClick = {
                     if (onAir) {
                         onNav { it.copy(resume = true) }
-                        onPlay(hero.channels, 0, false)
+                        onPlay(shown.channels, 0, false)
                     } else {
                         notice = if (toggleReminder(reminder)) noticeOn else noticeOff
                     }

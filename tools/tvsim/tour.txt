@@ -1,11 +1,10 @@
-# group 6: film page with More like this (cursor on Play after opening a related film)
+# group 8: film page with preview on the right, favourites scopes
 key DPAD_DOWN DPAD_CENTER
 wait 4
 pair
 wait 5
 key DPAD_CENTER
 wait 25
-shot list-open
 key DPAD_DOWN
 key DPAD_UP DPAD_UP DPAD_UP
 key DPAD_RIGHT DPAD_RIGHT
@@ -16,14 +15,12 @@ key DPAD_CENTER
 wait 4
 key DPAD_CENTER
 wait 4
-shot posters
 key DPAD_CENTER
-wait 6
-shot film-page
-key DPAD_DOWN
-shot film-page-down
+wait 8
+shot film-page-8s
 key DPAD_RIGHT DPAD_RIGHT
-shot film-page-right
-key DPAD_CENTER
-wait 5
-shot film-page-2
+wait 1
+shot film-page-more
+key BACK
+wait 3
+shot back-to-grid
