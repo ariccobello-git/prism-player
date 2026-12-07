@@ -202,15 +202,15 @@ const val HALO_ALT_ALPHA = 0.16f
 
 /** One rhythm for the whole app: every focus lift uses the same spring (a hint of overshoot, never a wobble). */
 object PrismSprings {
-    // A little slower and softer than before (stiffness 1500 -> 650, damping 0.72 -> 0.8): the cursor glides from card to card.
-    val Focus = androidx.compose.animation.core.spring<Float>(dampingRatio = 0.8f, stiffness = 650f)
+    // Between the stock spring (stiffness 1500, damping 0.72) and the softer one of v1.0.77 (650, 0.8): the cursor glides from card to card without dragging.
+    val Focus = androidx.compose.animation.core.spring<Float>(dampingRatio = 0.76f, stiffness = 1000f)
 
     /** The light and shadow of a focused item, and the depth between sections: one eased curve for all. */
-    fun <T> glide(millis: Int = 300): androidx.compose.animation.core.TweenSpec<T> =
+    fun <T> glide(millis: Int = 240): androidx.compose.animation.core.TweenSpec<T> =
         tween(millis, easing = androidx.compose.animation.core.FastOutSlowInEasing)
 
     /** How a list slides when the cursor reaches a card that is not fully in view: slow start, soft landing. */
-    val Scroll: androidx.compose.animation.core.AnimationSpec<Float> = glide(420)
+    val Scroll: androidx.compose.animation.core.AnimationSpec<Float> = glide(300)
 }
 
 /**
@@ -465,7 +465,7 @@ fun GlassButton(
         label = "glassButtonScale",
     )
     val shape = RoundedCornerShape(20.dp)
-    val lift by animateFloatAsState(if (focused) 1f else 0f, PrismSprings.glide(300), label = "glassButtonLift")
+    val lift by animateFloatAsState(if (focused) 1f else 0f, PrismSprings.glide(), label = "glassButtonLift")
     val glow = tint ?: if (danger) PrismColors.Danger else PrismColors.Accent
     // Built once per state (not on every recomposition): long lists would otherwise rebuild hundreds of brushes.
     val fill = remember(tint, focused, danger, emphasized, PrismColors.Accent, PrismColors.AccentAlt) {
@@ -668,7 +668,7 @@ fun GlassSurface(
     )
     val shape = RoundedCornerShape(cornerRadius)
     val base = tint ?: PrismColors.Accent
-    val lift by animateFloatAsState(if (focused) 1f else 0f, PrismSprings.glide(300), label = "glassSurfaceLift")
+    val lift by animateFloatAsState(if (focused) 1f else 0f, PrismSprings.glide(), label = "glassSurfaceLift")
     val fill = remember(base, focused, tint, selected, glass, PrismColors.AccentAlt) {
     when {
         !glass && !focused && tint == null && !selected -> Brush.linearGradient(listOf(Color.Transparent, Color.Transparent))
@@ -807,7 +807,7 @@ fun Modifier.depthFocus(): Modifier = composed {
     }
     val depth by animateFloatAsState(
         targetValue = if (focused) 1f else 0f,
-        animationSpec = PrismSprings.glide(420),
+        animationSpec = PrismSprings.glide(360),
         label = "depth",
     )
     Modifier
