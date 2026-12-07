@@ -17,12 +17,17 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.focus.FocusRequester
+import androidx.compose.ui.input.key.KeyEventType
+import androidx.compose.ui.input.key.onPreviewKeyEvent
+import androidx.compose.ui.input.key.type
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import dev.red74.prismplayer.R
+import kotlinx.coroutines.delay
 
 /**
  * "Close the app?" shown when back is pressed on the home screen. Focus starts on "No". "Yes" (or [closeNow], when
@@ -41,7 +46,36 @@ fun ExitScreen(onConfirm: () -> Unit, onDismiss: () -> Unit, closeNow: Boolean =
     if (closing) {
         // With animations switched off on the TV the app closes without the scene.
         val instant = remember { Rituals.animationsOff(context) }
-        if (instant) LaunchedEffect(Unit) { close() } else BlackHoleClosing(onFinished = close)
+        if (instant) {
+            LaunchedEffect(Unit) { close() }
+        } else {
+            val exitFocus = remember { FocusRequester() }
+            // Request focus after the closing scene has claimed it, so the "Esci" button is the highlighted control.
+            LaunchedEffect(Unit) {
+                delay(60)
+                runCatching { exitFocus.requestFocus() }
+            }
+            // Any key ends the closing at once; the "Esci" button makes that exit visible, like "Salta" on the opening.
+            Box(
+                Modifier
+                    .fillMaxSize()
+                    .onPreviewKeyEvent {
+                        if (it.type == KeyEventType.KeyDown) close()
+                        false
+                    },
+            ) {
+                BlackHoleClosing(onFinished = close)
+                GlassButton(
+                    text = stringResource(R.string.action_exit_now),
+                    onClick = close,
+                    focusRequester = exitFocus,
+                    modifier = Modifier
+                        .align(Alignment.BottomStart)
+                        .padding(start = 40.dp, bottom = 36.dp)
+                        .testTag("exitNow"),
+                )
+            }
+        }
         return
     }
 
