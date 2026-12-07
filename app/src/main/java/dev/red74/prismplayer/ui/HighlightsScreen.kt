@@ -198,6 +198,9 @@ fun HighlightsView(
         Column(
             Modifier
                 .width(MenuWidth)
+                // Same top as the large card (see the content padding of its list): "Up" from the card then never
+                // finds a menu entry that starts higher, and goes on to the tabs.
+                .padding(top = 6.dp)
                 .onFocusChanged { if (!it.hasFocus) menuFocus = -1 }
                 .focusProperties { enter = { selectedFocus } },
             verticalArrangement = Arrangement.spacedBy(10.dp),
