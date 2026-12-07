@@ -232,6 +232,7 @@ internal object GlideScroll : androidx.compose.foundation.gestures.BringIntoView
     }
 }
 
+@OptIn(androidx.compose.foundation.ExperimentalFoundationApi::class)
 @Composable
 fun PrismTheme(content: @Composable () -> Unit) {
     // The layouts are drawn for a 1280x720 dp canvas. TV sticks often report a smaller one
