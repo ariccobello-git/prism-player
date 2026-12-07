@@ -1,4 +1,4 @@
-# group 13: content cards (new-series type) in grid and similar
+# group 13b: content cards (new-series type) in grid and similar; no dark box on focus
 key DPAD_DOWN DPAD_CENTER
 wait 4
 pair

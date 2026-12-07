@@ -673,6 +673,8 @@ fun GlassSurface(
     val shape = RoundedCornerShape(cornerRadius)
     val base = tint ?: PrismColors.Accent
     val lift by animateFloatAsState(if (focused) 1f else 0f, PrismSprings.glide(), label = "glassSurfaceLift")
+    // A plain content card (no glass, no tint, not selected) paints a transparent fill, so it must not cast a shadow.
+    val drawsFill = glass || tint != null || selected
     val fill = remember(base, focused, tint, selected, glass, PrismColors.AccentAlt) {
     when {
         // A content card (a poster, no glass) never draws a fill box behind it, not even when focused: so no dark
@@ -697,7 +699,10 @@ fun GlassSurface(
             .graphicsLayer {
                 scaleX = scale
                 scaleY = scale
-                shadowElevation = lift * FOCUS_SHADOW_DP.dp.toPx()
+                // A content card has a transparent fill, so a cast elevation shadow would show THROUGH it as a dark
+                // rectangle behind the title. Such a card is lifted by its scale and ring alone; only a card that
+                // actually paints a fill (glass, a favourite tint, or a selected card) also casts a shadow.
+                shadowElevation = if (drawsFill) lift * FOCUS_SHADOW_DP.dp.toPx() else 0f
                 this.shape = shape
                 clip = false
                 spotShadowColor = base
