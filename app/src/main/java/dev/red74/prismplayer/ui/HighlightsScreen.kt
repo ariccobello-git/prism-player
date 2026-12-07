@@ -202,8 +202,9 @@ fun HighlightsView(
                 // finds a menu entry that starts higher, and goes on to the tabs.
                 .padding(top = 6.dp)
                 .onFocusChanged { if (!it.hasFocus) menuFocus = -1 }
-                .focusProperties { enter = { selectedFocus } }
-                // A group, so that coming back from the cards (Left, from any row) lands on the entry of the page shown.
+                // A group, so that coming back from the cards with Left (from any row) lands on the entry of the page
+                // shown; any other way in (a request, Down from the tabs) is left as it is.
+                .focusProperties { enter = { direction -> if (direction == androidx.compose.ui.focus.FocusDirection.Left) selectedFocus else FocusRequester.Default } }
                 .focusGroup(),
             verticalArrangement = Arrangement.spacedBy(10.dp),
         ) {
