@@ -431,11 +431,11 @@ private fun EventRows(
     // Three whole cards fit a row, never a fourth one peeking in: the width comes from the room there is.
     BoxWithConstraints(Modifier.fillMaxSize()) {
     val cardWidth = ((maxWidth - RowEdge - RowGap * 2 - 12.dp) / 3).coerceAtLeast(160.dp)
-    // Moving along a row slides the row by exactly one card and keeps the cursor on the same spot (like the big apps do).
-    // The card under the cursor is lifted (1.06x, so it grows 3% of its width at each side): it is held so that its
-    // resting place is the row's edge padding, and the card before it ends right at the edge of the row, not inside it.
+    // Moving along a row slides the row so that the card under the cursor sits at the row's start, one whole card per
+    // step (like the big apps do): worked out from the fixed card size, so the cards of a row always line up and no
+    // piece of the neighbours shows. The cursor's card is lifted (1.06x) inside the padding of the row.
     val density = androidx.compose.ui.platform.LocalDensity.current
-    val anchoredRow = remember(cardWidth, density) { AnchoredScroll(with(density) { (RowEdge - cardWidth * 0.03f).toPx() }) }
+    val pitch = with(density) { (cardWidth + RowGap).toPx() }
     CompositionLocalProvider(LocalBringIntoViewSpec provides NoAutoScroll) {
     LazyColumn(
         Modifier.fillMaxSize(),
@@ -489,7 +489,7 @@ private fun EventRows(
                 val rowState = rowStates.getOrPut("${row.forYou}-${row.live}-${row.day}") {
                     androidx.compose.foundation.lazy.LazyListState(if (rowIndex == target.first) target.second else 0)
                 }
-                CompositionLocalProvider(LocalBringIntoViewSpec provides anchoredRow) {
+                CompositionLocalProvider(LocalBringIntoViewSpec provides NoAutoScroll) {
                 LazyRow(
                     Modifier.fillMaxWidth(),
                     state = rowState,
@@ -513,7 +513,13 @@ private fun EventRows(
                                 else -> null
                             },
                             onFocusChange = { has ->
-                                if (has) focusedRow = rowIndex
+                                if (has) {
+                                    focusedRow = rowIndex
+                                    scope.launch {
+                                        val now = rowState.firstVisibleItemIndex * pitch + rowState.firstVisibleItemScrollOffset
+                                        rowState.animateScrollBy(column * pitch - now, PrismSprings.Scroll)
+                                    }
+                                }
                                 focusedEvent = if (has) event else if (focusedEvent == event) null else focusedEvent
                             },
                             onClick = {
@@ -544,14 +550,6 @@ private fun EventRows(
 @OptIn(ExperimentalFoundationApi::class)
 internal object NoAutoScroll : BringIntoViewSpec {
     override fun calculateScrollDistance(offset: Float, size: Float, containerSize: Float): Float = 0f
-}
-
-/** Keeps the card with the cursor at a fixed place ([anchor], the start of the row): a step to the side slides the row by one card. */
-@OptIn(ExperimentalFoundationApi::class)
-internal class AnchoredScroll(private val anchor: Float) : BringIntoViewSpec {
-    override val scrollAnimationSpec: androidx.compose.animation.core.AnimationSpec<Float> get() = PrismSprings.Scroll
-
-    override fun calculateScrollDistance(offset: Float, size: Float, containerSize: Float): Float = offset - anchor
 }
 
 private data class NewArrivalsKey(val catalog: Int, val movies: Boolean, val hour: Long)

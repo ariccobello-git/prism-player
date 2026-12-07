@@ -1,4 +1,4 @@
-# group 10d: showcase row alignment
+# group 10e: showcase rows aligned by whole cards
 key DPAD_DOWN DPAD_CENTER
 wait 4
 pair
