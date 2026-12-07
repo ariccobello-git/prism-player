@@ -101,8 +101,9 @@ class LibraryFeaturedFocusTest {
             assertTrue("RequestFocus should put the cursor on $tab, it is on ${focusedTexts()}", isFocused(tab))
             press(Key.DirectionDown)
             assertTrue("$tab still focused after Down", !isFocused(tab))
+            val afterDown = focusedTexts()
             press(Key.DirectionUp)
-            assertTrue("Up from the page should return to $tab, the cursor is on ${focusedTexts()}", isFocused(tab))
+            assertTrue("Up from the page should return to $tab, the cursor went from $afterDown to ${focusedTexts()}", isFocused(tab))
         }
     }
 }
