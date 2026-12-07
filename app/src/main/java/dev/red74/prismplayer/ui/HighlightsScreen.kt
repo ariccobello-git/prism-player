@@ -4,6 +4,7 @@ import android.text.format.DateFormat
 import androidx.compose.foundation.background
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.focusGroup
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
@@ -62,7 +63,6 @@ import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusProperties
 import androidx.compose.ui.focus.onFocusChanged
 import androidx.compose.ui.platform.LocalContext
-import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
@@ -202,7 +202,9 @@ fun HighlightsView(
                 // finds a menu entry that starts higher, and goes on to the tabs.
                 .padding(top = 6.dp)
                 .onFocusChanged { if (!it.hasFocus) menuFocus = -1 }
-                .focusProperties { enter = { selectedFocus } },
+                .focusProperties { enter = { selectedFocus } }
+                // A group, so that coming back from the cards (Left, from any row) lands on the entry of the page shown.
+                .focusGroup(),
             verticalArrangement = Arrangement.spacedBy(10.dp),
         ) {
             tabs.forEachIndexed { index, item ->
@@ -337,8 +339,8 @@ private fun EventRows(
     val listState = rememberLazyListState(initialFirstVisibleItemIndex = if (onHero) 0 else target.first + offset)
     val cardFocus = remember { FocusRequester() }
     // Moving along a row slides the row by exactly one card and keeps the cursor on the same spot (like the big apps do).
-    val density = LocalDensity.current
-    val anchoredRow = remember(density) { AnchoredScroll(with(density) { RowEdge.toPx() }) }
+    // The row already has RowEdge of padding: the card under the cursor sits right at it, the previous one ends at the edge.
+    val anchoredRow = remember { AnchoredScroll(0f) }
     val heroFocus = remember { FocusRequester() }
     // The first card of the first row (the large card's "Down" goes there), and the sideways position of every row.
     val firstFocus = remember { FocusRequester() }
@@ -430,7 +432,7 @@ private fun EventRows(
     // The notice floats over the rows: nothing moves when it appears, so the cursor never shifts.
     // Three whole cards fit a row, never a fourth one peeking in: the width comes from the room there is.
     BoxWithConstraints(Modifier.fillMaxSize()) {
-    val cardWidth = ((maxWidth - RowEdge * 2 - RowGap * 2 - 2.dp) / 3).coerceAtLeast(160.dp)
+    val cardWidth = ((maxWidth - RowEdge - RowGap * 2 - 12.dp) / 3).coerceAtLeast(160.dp)
     CompositionLocalProvider(LocalBringIntoViewSpec provides NoAutoScroll) {
     LazyColumn(
         Modifier.fillMaxSize(),

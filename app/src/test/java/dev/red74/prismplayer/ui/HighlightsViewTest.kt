@@ -392,13 +392,25 @@ class HighlightsViewTest {
     }
 
     @Test
+    fun leftFromACardOfARowLandsOnTheEntryOfThePageShown() {
+        show()
+        rule.waitForIdle()
+        rule.onNode(hasText("Inter - Juventus") and !hasTestTag("hero")).performSemanticsAction(SemanticsActions.RequestFocus)
+        rule.waitForIdle()
+        rule.onNode(hasText("Inter - Juventus") and !hasTestTag("hero")).performKeyInput { pressKey(Key.DirectionLeft) }
+        rule.waitForIdle()
+        // the menu entries are higher up than this card: still, the cursor is on "Sport", the page shown
+        rule.onNodeWithText("Sport").assertIsFocused()
+    }
+
+    @Test
     fun threeWholeCardsFitARowAndNoFourthPeeksIn() {
         show()
         rule.waitForIdle()
         val card = rule.onNode(hasText("Inter - Juventus") and !hasTestTag("hero")).getBoundsInRoot()
         val widthDp = card.right.value - card.left.value
         // the page is 1280 - 210 (menu) - 16 (gap) wide; 14 dp at each side of the row and between cards
-        val expected = (1280f - 210f - 16f - 28f - 28f - 2f) / 3f
+        val expected = (1280f - 210f - 16f - 14f - 28f - 12f) / 3f
         assertTrue("card is $widthDp dp wide, expected about $expected", kotlin.math.abs(widthDp - expected) < 3f)
         // the focused card is not cut at the left: room is left for its lift and ring
         assertTrue(card.left.value >= 210f + 16f + 8f)
