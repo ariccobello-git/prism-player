@@ -1,4 +1,4 @@
-# group 8: film page with preview on the right, favourites scopes
+# group 9: film page with animated backdrop
 key DPAD_DOWN DPAD_CENTER
 wait 4
 pair

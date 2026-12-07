@@ -16,7 +16,7 @@ import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
 import org.robolectric.annotation.Config
 
-/** The film page keeps room for a preview on the right, above the plot, and starts nothing before its time. */
+/** The film page has the preview as its background (right of the poster) and starts nothing before its time. */
 @RunWith(RobolectricTestRunner::class)
 @Config(sdk = [34], qualifiers = "w1280dp-h720dp")
 class VodPreviewTest {
@@ -26,7 +26,7 @@ class VodPreviewTest {
     private val film = Channel("Notte di stelle (2023)", "http://x/movie/u/p/1.mkv", "Azione", type = ContentType.MOVIE)
 
     @Test
-    fun theFilmPageHasRoomForThePreviewFromTheStartAndPlayStillWorks() {
+    fun theFilmPageHasTheBackdropFromTheStartAndPlayStillWorks() {
         var played = 0
         rule.setContent {
             PrismTheme {
@@ -42,5 +42,15 @@ class VodPreviewTest {
         rule.onNodeWithText("Play").performClick()
         rule.waitForIdle()
         assertEquals(1, played)
+    }
+}
+
+/** Film titles take at most two lines at a size that depends on their length; the section is called "Similar films". */
+class TitleSizeTest {
+    @org.junit.Test
+    fun longerTitlesAreSmaller() {
+        org.junit.Assert.assertEquals(40, titleSp("8 Mile"))
+        org.junit.Assert.assertEquals(34, titleSp("Il signore degli anelli: il ritorno"))
+        org.junit.Assert.assertEquals(28, titleSp("x".repeat(60)))
     }
 }

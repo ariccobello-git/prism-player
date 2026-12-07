@@ -45,6 +45,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.onFocusChanged
 import androidx.compose.ui.graphics.Color
@@ -1301,6 +1302,8 @@ private fun PreviewPlayer(
     silent: Boolean = false,
     /** Waiting time before connecting; null is the usual one (the caller may have waited already). */
     startDelayMs: Long? = null,
+    /** A film page's moving background: fills its box (no 16:9 frame, no rounded corners), crops to fill, shows nothing while loading or on error. */
+    backdrop: Boolean = false,
 ) {
     val context = LocalContext.current
     val exo = remember { createPlayer(context, preview = true, silent = silent) }
@@ -1366,30 +1369,28 @@ private fun PreviewPlayer(
     }
 
     Box(
-        modifier
-            .aspectRatio(16f / 9f)
-            .clip(RoundedCornerShape(14.dp))
-            .background(Color.Black),
+        if (backdrop) modifier else modifier.aspectRatio(16f / 9f).clip(RoundedCornerShape(14.dp)).background(Color.Black),
         contentAlignment = Alignment.Center,
     ) {
         AndroidView(
-            modifier = Modifier.fillMaxSize(),
+            // A backdrop stays invisible until its first picture: the page's own background shows meanwhile.
+            modifier = Modifier.fillMaxSize().alpha(if (backdrop && !showing) 0f else 1f),
             factory = { ctx ->
                 PlayerView(ctx).apply {
                     useController = false
                     isFocusable = false
                     isFocusableInTouchMode = false
                     descendantFocusability = android.view.ViewGroup.FOCUS_BLOCK_DESCENDANTS
-                    resizeMode = AspectRatioFrameLayout.RESIZE_MODE_FIT
-                    setShutterBackgroundColor(Color.Black.toArgb())
+                    resizeMode = if (backdrop) AspectRatioFrameLayout.RESIZE_MODE_ZOOM else AspectRatioFrameLayout.RESIZE_MODE_FIT
+                    setShutterBackgroundColor(if (backdrop) android.graphics.Color.TRANSPARENT else Color.Black.toArgb())
                     setPlayer(exo)
                 }
             },
         )
-        if (channel != null && !showing && !failed) {
+        if (!backdrop && channel != null && !showing && !failed) {
             Poster(channel.logo, Modifier.size(72.dp), fit = true)
         }
-        if (failed) {
+        if (failed && !backdrop) {
             PrismText(text = stringResource(R.string.preview_failed), size = 15.sp, color = PrismColors.TextSecondary)
         }
     }
@@ -1509,8 +1510,10 @@ internal fun MovieDetail(
     AmbientBackdrop(movie.logo)
     Row(Modifier.fillMaxSize().confineFocus(), horizontalArrangement = Arrangement.spacedBy(28.dp)) {
         Poster(movie.logo, Modifier.width(240.dp).aspectRatio(2f / 3f).expandsIn())
-        Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(14.dp)) {
-            PrismText(text = tags.title, size = 40.sp, weight = FontWeight.Bold, maxLines = 3)
+        Box(Modifier.weight(1f).fillMaxHeight()) {
+        VodBackdrop(movie, stopped = starting, Modifier.fillMaxSize())
+        Column(Modifier.fillMaxSize().padding(24.dp), verticalArrangement = Arrangement.spacedBy(14.dp)) {
+            PrismText(text = tags.title, size = titleSp(tags.title).sp, weight = FontWeight.Bold, maxLines = 2)
             info.second?.meta?.takeIf { it.isNotEmpty() }?.let {
                 PrismText(text = it.joinToString("  ·  "), size = 20.sp, color = PrismColors.TextSecondary, maxLines = 1)
             }
@@ -1548,9 +1551,10 @@ internal fun MovieDetail(
                 StarButton(key in favorites, { onToggleFavorite(key) })
             }
             point?.let { ProgressLine(it.fraction, Modifier.width(320.dp)) }
+            PlotText(info.first, info.second?.plot, maxLines = 5, modifier = Modifier.fillMaxWidth(0.7f))
             if (more.isNotEmpty()) MoreLikeThis(more, onNav)
         }
-        VodSide(movie, info.first, info.second?.plot, stopped = starting)
+        }
     }
     }
 }
@@ -1601,23 +1605,39 @@ private fun MoreLikeThis(films: List<Channel>, onNav: NavChange) {
 internal const val VOD_PREVIEW_DELAY_MS = 3_000L
 
 /**
- * The right side of a film or episode page: a few seconds after the page opens its preview starts (the film or
- * episode itself, same single connection as every preview), and under it the plot. Nothing starts for a title marked
- * unavailable, nor once Play was pressed ([stopped]); the room for the picture is there from the start (the title's
- * logo holds it), so nothing moves when it arrives.
+ * The moving background of a film or episode page (the area right of the poster): a few seconds after the page opens
+ * the title's own preview plays behind the text, with sound, same single connection as every preview. A dark veil
+ * from the left and from the bottom keeps the text readable. Nothing starts for a title marked unavailable, nor once
+ * Play was pressed ([stopped]).
  */
 @Composable
-private fun VodSide(channel: Channel, loaded: Boolean, plot: String?, stopped: Boolean) {
+private fun VodBackdrop(channel: Channel, stopped: Boolean, modifier: Modifier = Modifier) {
     val blocked = FavoriteKey.of(channel) in LocalReachability.current.unavailable
     var on by remember(channel.url) { mutableStateOf(false) }
     LaunchedEffect(channel.url) {
         delay(VOD_PREVIEW_DELAY_MS)
         on = true
     }
-    Column(Modifier.width(420.dp), verticalArrangement = Arrangement.spacedBy(14.dp)) {
-        HeroPreview(channel, active = on && !stopped && !blocked, Modifier.fillMaxWidth().testTag("vodPreview"))
-        PlotText(loaded, plot, maxLines = 9)
+    Box(modifier.clip(RoundedCornerShape(18.dp)).testTag("vodPreview")) {
+        if (on && !stopped && !blocked) PreviewPlayer(channel, true, Modifier.fillMaxSize(), startDelayMs = 0L, backdrop = true)
+        Box(
+            Modifier.fillMaxSize().background(
+                Brush.horizontalGradient(0f to Color.Black.copy(alpha = 0.88f), 0.55f to Color.Black.copy(alpha = 0.55f), 1f to Color.Black.copy(alpha = 0.15f)),
+            ),
+        )
+        Box(
+            Modifier.fillMaxSize().background(
+                Brush.verticalGradient(0.5f to Color.Transparent, 1f to Color.Black.copy(alpha = 0.7f)),
+            ),
+        )
     }
+}
+
+/** Size of a film or episode title: shorter titles are larger, and the longest still fit two lines. */
+internal fun titleSp(text: String): Int = when {
+    text.length <= 22 -> 40
+    text.length <= 40 -> 34
+    else -> 28
 }
 
 /** A thin bar with how much of a film or episode has been watched. */
@@ -1637,9 +1657,9 @@ private fun Description(key: Any, maxLines: Int, load: suspend () -> String?) {
 
 /** The plot, or a "loading" or "missing" note while [loaded] is false or the panel had none. */
 @Composable
-private fun PlotText(loaded: Boolean, text: String?, maxLines: Int) {
+private fun PlotText(loaded: Boolean, text: String?, maxLines: Int, modifier: Modifier = Modifier) {
     when {
-        text != null -> PrismText(text = text, size = 18.sp, maxLines = maxLines)
+        text != null -> PrismText(text = text, size = 18.sp, maxLines = maxLines, modifier = modifier)
         loaded -> PrismText(text = stringResource(R.string.description_missing), size = 17.sp, color = PrismColors.TextSecondary, maxLines = 1)
         else -> PrismText(text = stringResource(R.string.description_loading), size = 17.sp, color = PrismColors.TextSecondary, maxLines = 1)
     }
@@ -1668,8 +1688,11 @@ private fun EpisodeDetail(
     }
     Row(Modifier.fillMaxSize().confineFocus(), horizontalArrangement = Arrangement.spacedBy(28.dp)) {
         Poster(episode.logo ?: show.logo, Modifier.width(240.dp).aspectRatio(2f / 3f).expandsIn())
-        Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(14.dp)) {
-            PrismText(text = VariantTags.of(show.title).title, size = 32.sp, weight = FontWeight.Bold, maxLines = 2)
+        Box(Modifier.weight(1f).fillMaxHeight()) {
+        VodBackdrop(episode, stopped = starting, Modifier.fillMaxSize())
+        Column(Modifier.fillMaxSize().padding(24.dp), verticalArrangement = Arrangement.spacedBy(14.dp)) {
+            val showTitle = VariantTags.of(show.title).title
+            PrismText(text = showTitle, size = titleSp(showTitle).sp, weight = FontWeight.Bold, maxLines = 2)
             val where = listOfNotNull(
                 episode.season.takeIf { it > 0 }?.let { stringResource(R.string.season_n, it) },
                 episode.episode.takeIf { it > 0 }?.let { stringResource(R.string.episode_n, it) },
@@ -1703,8 +1726,9 @@ private fun EpisodeDetail(
                 }
             }
             point?.let { ProgressLine(it.fraction, Modifier.width(320.dp)) }
+            PlotText(info.first, info.second?.plot, maxLines = 5, modifier = Modifier.fillMaxWidth(0.7f))
         }
-        VodSide(episode, info.first, info.second?.plot, stopped = starting)
+        }
     }
 }
 
