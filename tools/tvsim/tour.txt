@@ -13,6 +13,8 @@ wait 4
 key DPAD_DOWN DPAD_DOWN
 key DPAD_CENTER
 wait 4
+key DPAD_CENTER
+wait 4
 shot grid-top
 key DPAD_DOWN
 wait 1
@@ -26,3 +28,6 @@ shot grid-row4
 key DPAD_UP
 wait 1
 shot grid-up
+key DPAD_UP DPAD_UP
+wait 1
+shot grid-back-top
