@@ -171,6 +171,19 @@ fun Modifier.focusReflection(lift: () -> Float): Modifier = drawWithCache {
 }
 
 /**
+ * The only mark inside a focused content card (a poster): a soft tone-on-tone highlight, a faint lightening of the same
+ * tone over the whole card that fades in with [lift] (0..1). No colour and no shadow, so a selected poster never shows
+ * a dark rectangle behind its title.
+ */
+fun Modifier.focusTone(lift: () -> Float): Modifier = drawWithCache {
+    val brush = Brush.verticalGradient(listOf(Color.White.copy(alpha = 0.14f), Color.White.copy(alpha = 0.05f)))
+    onDrawBehind {
+        val l = lift()
+        if (l > 0.01f) drawRect(brush, alpha = l)
+    }
+}
+
+/**
  * A poster that opens into its page: it grows from a smaller, fainter card with a soft spring when the page appears,
  * the way a card opens into its details on Apple TV. Drawn in the graphics layer only, so nothing is laid out again.
  */
@@ -673,13 +686,11 @@ fun GlassSurface(
     val shape = RoundedCornerShape(cornerRadius)
     val base = tint ?: PrismColors.Accent
     val lift by animateFloatAsState(if (focused) 1f else 0f, PrismSprings.glide(), label = "glassSurfaceLift")
-    // A plain content card (no glass, no tint, not selected) paints a transparent fill, so it must not cast a shadow.
-    val drawsFill = glass || tint != null || selected
     val fill = remember(base, focused, tint, selected, glass, PrismColors.AccentAlt) {
     when {
-        // A content card (a poster, no glass) never draws a fill box behind it, not even when focused: so no dark
-        // rectangle appears behind its title. The cursor is marked by the lift, the ring and the shadow (as the big
-        // apps do). Only a favourite (tint) or a selected card keeps a coloured fill.
+        // A content card (a poster, no glass) never draws a fill box behind it. Its focus is shown by the lift, the
+        // white ring and a soft tone-on-tone highlight (focusTone below); nothing dark, nothing coloured, no box.
+        // Only a favourite (tint) or a selected card keeps a coloured fill.
         !glass && tint == null && !selected -> Brush.linearGradient(listOf(Color.Transparent, Color.Transparent))
         // A favourite content card keeps its own tint, at rest and focused, so the cursor never turns it into a dark box.
         !glass && tint != null -> Brush.linearGradient(listOf(tint.copy(alpha = 0.20f), tint.copy(alpha = 0.08f)))
@@ -699,10 +710,10 @@ fun GlassSurface(
             .graphicsLayer {
                 scaleX = scale
                 scaleY = scale
-                // A content card has a transparent fill, so a cast elevation shadow would show THROUGH it as a dark
-                // rectangle behind the title. Such a card is lifted by its scale and ring alone; only a card that
-                // actually paints a fill (glass, a favourite tint, or a selected card) also casts a shadow.
-                shadowElevation = if (drawsFill) lift * FOCUS_SHADOW_DP.dp.toPx() else 0f
+                // Only a glass element casts an elevation shadow. A content card (no glass) never does: its fill is
+                // transparent, so a cast shadow would show THROUGH it as a dark rectangle behind the title. A content
+                // card is lifted by its scale, its ring and a tone-on-tone highlight alone.
+                shadowElevation = if (glass) lift * FOCUS_SHADOW_DP.dp.toPx() else 0f
                 this.shape = shape
                 clip = false
                 spotShadowColor = base
@@ -711,7 +722,8 @@ fun GlassSurface(
             .clip(shape)
             .background(fill)
             .then(if (glass) Modifier.topSheen(cornerRadius) else Modifier)
-            .focusReflection { lift }
+            // A glass element keeps its light reflection; a content card gets only the soft tone-on-tone highlight.
+            .then(if (glass) Modifier.focusReflection { lift } else Modifier.focusTone { lift })
             .glassEdge(
                 focused = focused,
                 rest = tint?.copy(alpha = 0.70f) ?: if (glass) Color.White.copy(alpha = 0.14f) else Color.Transparent,

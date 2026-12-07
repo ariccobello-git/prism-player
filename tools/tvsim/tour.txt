@@ -1,4 +1,4 @@
-# group 13b: content cards (new-series type) in grid and similar; no dark box on focus
+# group 13c: content cards; selected card shows only a soft tone-on-tone highlight, no dark box
 key DPAD_DOWN DPAD_CENTER
 wait 4
 pair
