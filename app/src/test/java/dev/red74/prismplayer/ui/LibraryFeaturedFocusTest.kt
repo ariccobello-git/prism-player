@@ -101,8 +101,19 @@ class LibraryFeaturedFocusTest {
             assertTrue("RequestFocus should put the cursor on $tab, it is on ${focusedTexts()}", isFocused(tab))
             press(Key.DirectionDown)
             assertTrue("$tab still focused after Down", !isFocused(tab))
+            val afterDown = focusedTexts()
             press(Key.DirectionUp)
-            assertTrue("Up from the page should return to $tab, the cursor is on ${focusedTexts()}", isFocused(tab))
+            assertTrue("Up from the page should return to $tab, the cursor went from $afterDown to ${focusedTexts()}", isFocused(tab))
         }
+    }
+
+    @Test
+    fun upFromAMenuEntryOfTheFeaturedPageReachesATab() {
+        show()
+        rule.onNodeWithText("Sport").performSemanticsAction(SemanticsActions.RequestFocus)
+        rule.waitForIdle()
+        assertTrue("the cursor should be on the Sport entry, it is on ${focusedTexts()}", isFocused("Sport"))
+        press(Key.DirectionUp)
+        assertTrue("Up from the menu should reach a tab, the cursor is on ${focusedTexts()}", focusedTexts().any { it in setOf("Showcase", "Live", "Movies", "Series", "Favorites") })
     }
 }

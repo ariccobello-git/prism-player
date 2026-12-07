@@ -4,7 +4,9 @@ import android.text.format.DateFormat
 import androidx.compose.foundation.background
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.focusGroup
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
@@ -61,11 +63,11 @@ import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusProperties
 import androidx.compose.ui.focus.onFocusChanged
 import androidx.compose.ui.platform.LocalContext
-import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.ImeAction
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import dev.red74.prismplayer.LibraryNav
@@ -106,6 +108,9 @@ import androidx.compose.runtime.rememberCoroutineScope
 val LocalHighlights = compositionLocalOf { HighlightsData.Empty }
 
 private val CardWidth = 240.dp
+/** Space at the sides of a row and between its cards: the focused card (lifted, with its ring) lives in it. */
+private val RowEdge = 14.dp
+private val RowGap = 14.dp
 private val CardHeight = 138.dp
 private val HeroHeight = 226.dp
 private val MenuWidth = 210.dp
@@ -170,57 +175,37 @@ fun HighlightsView(
     // The entry the cursor has rested on for a moment: the page on the right follows it by itself (OK is not needed),
     // as the large card follows a live card. A quick pass over the menu changes nothing.
     var menuFocus by remember { mutableIntStateOf(-1) }
-    var pendingEnter by remember { mutableIntStateOf(-1) }
-    var enterHero by remember { mutableIntStateOf(0) }
     LaunchedEffect(menuFocus, tabIndex) {
         if (menuFocus in tabs.indices && menuFocus != tabIndex) {
             delay(MENU_DWELL_MS)
             onNav { it.copy(highlightKind = menuFocus) }
-            pendingEnter = menuFocus
         }
     }
-    // The cursor came down onto the menu from the row of tabs above: it lands on the page already shown, which never
-    // changes, so the dwell above has nothing to do. It still goes on to the large card (and its preview) after a rest.
-    var arrivedFromAbove by remember { mutableStateOf(false) }
-    // The cursor was on the page (the cards) a moment ago: coming back to the menu from there is not "from above".
-    var contentHadFocus by remember { mutableStateOf(false) }
-    LaunchedEffect(arrivedFromAbove, menuFocus, tabIndex) {
-        if (arrivedFromAbove && menuFocus >= 0) {
-            if (menuFocus == tabIndex) pendingEnter = tabIndex
-            arrivedFromAbove = false
-        }
-    }
-    // After the page followed the cursor by itself and the cursor still rests on that entry, it goes on to the large
-    // card so its preview starts. Never when the viewer just came back to the menu or keeps moving along it.
-    LaunchedEffect(pendingEnter, menuFocus) {
-        if (pendingEnter >= 0 && menuFocus == pendingEnter && pendingEnter == tabIndex) {
+    // The cursor has rested on the entry of the page being shown: the large card starts its preview, the cursor stays
+    // where it is (the viewer goes into the page with Right, and comes back to this entry with Left).
+    var menuRests by remember { mutableStateOf(false) }
+    LaunchedEffect(menuFocus, tabIndex) {
+        menuRests = false
+        if (menuFocus == tabIndex) {
             delay(HERO_ENTER_MS)
-            enterHero++
-            pendingEnter = -1
-        } else if (menuFocus != pendingEnter) {
-            pendingEnter = -1
+            menuRests = true
         }
     }
     // A side menu on the left (the kinds of page), the content on the right. Going back into the menu always lands on
-    // the page being shown.
-    Row(
-        Modifier.fillMaxSize().onFocusChanged { if (!it.hasFocus) contentHadFocus = false },
-        horizontalArrangement = Arrangement.spacedBy(16.dp),
-    ) {
+    // the entry of the page being shown, which is the one the viewer went into the page from.
+    Row(Modifier.fillMaxSize(), horizontalArrangement = Arrangement.spacedBy(16.dp)) {
         @OptIn(androidx.compose.ui.ExperimentalComposeUiApi::class)
         Column(
             Modifier
                 .width(MenuWidth)
-                .onFocusChanged {
-                    if (it.hasFocus) {
-                        if (!contentHadFocus) arrivedFromAbove = true
-                        contentHadFocus = false
-                    } else {
-                        menuFocus = -1
-                        arrivedFromAbove = false
-                    }
-                }
-                .focusProperties { enter = { selectedFocus } },
+                // Same top as the large card (see the content padding of its list): "Up" from the card then never
+                // finds a menu entry that starts higher, and goes on to the tabs.
+                .padding(top = 6.dp)
+                .onFocusChanged { if (!it.hasFocus) menuFocus = -1 }
+                // A group, so that coming back from the cards with Left (from any row) lands on the entry of the page
+                // shown; any other way in (a request, Down from the tabs) is left as it is.
+                .focusProperties { enter = { direction -> if (direction == androidx.compose.ui.focus.FocusDirection.Left) selectedFocus else FocusRequester.Default } }
+                .focusGroup(),
             verticalArrangement = Arrangement.spacedBy(10.dp),
         ) {
             tabs.forEachIndexed { index, item ->
@@ -233,10 +218,10 @@ fun HighlightsView(
                 )
             }
         }
-        Column(Modifier.weight(1f).fillMaxSize().onFocusChanged { if (it.hasFocus) contentHadFocus = true }) {
+        Column(Modifier.weight(1f).fillMaxSize()) {
             when {
-                tab is HighlightTab.Events -> EventRows(data.events(tab.kind), nav, onNav, onPlay, prefs, likedGroups, enterHero)
-                tab == HighlightTab.Following -> FollowedRows(kinds.flatMap { data.events(it) }, prefs, nav, onNav, onPlay, enterHero)
+                tab is HighlightTab.Events -> EventRows(data.events(tab.kind), nav, onNav, onPlay, prefs, likedGroups, menuRests)
+                tab == HighlightTab.Following -> FollowedRows(kinds.flatMap { data.events(it) }, prefs, nav, onNav, onPlay, menuRests)
                 // Keyed by the page: Movies and Series never share the cards worked out for the other one.
                 else -> androidx.compose.runtime.key(tab) { NewArrivals(catalog, tab == HighlightTab.Movies, nav, onNav) }
             }
@@ -290,7 +275,7 @@ private fun FollowedRows(
     nav: LibraryNav,
     onNav: ((LibraryNav) -> LibraryNav) -> Unit,
     onPlay: (List<Channel>, Int, Boolean) -> Unit,
-    enter: Int,
+    menuRests: Boolean,
 ) {
     val followed = remember(all, prefs) { all.filter { prefs.followsTeam(it) } }
     if (followed.isEmpty()) {
@@ -303,7 +288,7 @@ private fun FollowedRows(
         return
     }
     // The followed events are the whole page, so no "For you" row is added on top of them.
-    EventRows(followed, nav, onNav, onPlay, SportPrefs(), emptySet(), enter)
+    EventRows(followed, nav, onNav, onPlay, SportPrefs(), emptySet(), menuRests)
 }
 
 @OptIn(ExperimentalFoundationApi::class)
@@ -315,7 +300,8 @@ private fun EventRows(
     onPlay: (List<Channel>, Int, Boolean) -> Unit,
     prefs: SportPrefs,
     likedGroups: Set<String>,
-    enter: Int = 0,
+    /** The cursor rests on this page's entry of the side menu: the large card plays its preview, the cursor stays there. */
+    menuRests: Boolean = false,
 ) {
     val nowMs = rememberMinuteNow()
     val minute = nowMs / 60_000L
@@ -353,9 +339,6 @@ private fun EventRows(
     val offset = if (hero != null) 1 else 0
     val listState = rememberLazyListState(initialFirstVisibleItemIndex = if (onHero) 0 else target.first + offset)
     val cardFocus = remember { FocusRequester() }
-    // Moving along a row slides the row by exactly one card and keeps the cursor on the same spot (like the big apps do).
-    val density = LocalDensity.current
-    val anchoredRow = remember(density) { AnchoredScroll(with(density) { 4.dp.toPx() }) }
     val heroFocus = remember { FocusRequester() }
     // The first card of the first row (the large card's "Down" goes there), and the sideways position of every row.
     val firstFocus = remember { FocusRequester() }
@@ -378,10 +361,23 @@ private fun EventRows(
     // Where the cursor is, never where the preview is: the cursor stays on the card it was on; the preview plays in
     // the large card, and the viewer moves the cursor where they want.
     var heroHasFocus by remember { mutableStateOf(false) }
-    LaunchedEffect(focusedEvent, hero, nowMs / 60_000L) {
+    LaunchedEffect(focusedEvent, hero, menuRests, nowMs / 60_000L) {
         val f = focusedEvent
-        val live = f != null && f.isLive(nowMs)
-        if (f == null || !live) {
+        if (f == null) {
+            // The cursor is on the side menu: after its rest the large card plays (when it is on air). A moment between
+            // two cards, or between the menu and a card, stops nothing.
+            if (menuRests && hero != null && hero.isLive(nowMs)) {
+                previewEvent = null
+                previewing = true
+            } else {
+                delay(200)
+                previewing = false
+                previewEvent = null
+            }
+            return@LaunchedEffect
+        }
+        val live = f.isLive(nowMs)
+        if (!live) {
             previewing = false
             previewEvent = null
             return@LaunchedEffect
@@ -398,17 +394,6 @@ private fun EventRows(
             delay(PREVIEW_DWELL_MS)
             previewEvent = f
             previewing = true
-        }
-    }
-
-    // The menu asks to move on to the large card (the page followed the cursor and the cursor rested there).
-    LaunchedEffect(enter) {
-        if (enter == 0 || hero == null) return@LaunchedEffect
-        listState.scrollToItem(0)
-        repeat(60) {
-            withFrameNanos { }
-            if (heroHasFocus) return@LaunchedEffect
-            runCatching { heroFocus.requestFocus() }
         }
     }
 
@@ -443,17 +428,26 @@ private fun EventRows(
         return
     }
     // The notice floats over the rows: nothing moves when it appears, so the cursor never shifts.
-    Box(Modifier.fillMaxSize()) {
+    // Three whole cards fit a row, never a fourth one peeking in: the width comes from the room there is.
+    BoxWithConstraints(Modifier.fillMaxSize()) {
+    val cardWidth = ((maxWidth - RowEdge - RowGap * 2 - 12.dp) / 3).coerceAtLeast(160.dp)
+    // Moving along a row slides the row so that the card under the cursor sits at the row's start, one whole card per
+    // step (like the big apps do): worked out from the fixed card size, so the cards of a row always line up and no
+    // piece of the neighbours shows. The cursor's card is lifted (1.06x) inside the padding of the row.
+    val density = androidx.compose.ui.platform.LocalDensity.current
+    val pitch = with(density) { (cardWidth + RowGap).toPx() }
     CompositionLocalProvider(LocalBringIntoViewSpec provides NoAutoScroll) {
     LazyColumn(
         Modifier.fillMaxSize(),
         state = listState,
+        contentPadding = PaddingValues(top = 6.dp, bottom = 6.dp),
         verticalArrangement = Arrangement.spacedBy(10.dp),
     ) {
         if (hero != null && shown != null) item(key = "hero") {
             val onAir = shown.isLive(nowMs)
             val reminder = remember(shown) { reminderFor(shown.title, shown.startMs, shown.channels.first()) }
             HeroCard(
+                modifier = Modifier.padding(horizontal = RowEdge),
                 event = shown,
                 live = onAir,
                 nowMs = nowMs,
@@ -491,16 +485,17 @@ private fun EventRows(
         }
         itemsIndexed(rows, key = { _, row -> "${row.forYou}-${row.live}-${row.day}" }) { rowIndex, row ->
             Column(Modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(6.dp)) {
-                PrismText(text = rowTitle(row), size = 24.sp, weight = FontWeight.Bold)
+                PrismText(text = rowTitle(row), size = 24.sp, weight = FontWeight.Bold, modifier = Modifier.padding(horizontal = RowEdge))
                 val rowState = rowStates.getOrPut("${row.forYou}-${row.live}-${row.day}") {
                     androidx.compose.foundation.lazy.LazyListState(if (rowIndex == target.first) target.second else 0)
                 }
-                CompositionLocalProvider(LocalBringIntoViewSpec provides anchoredRow) {
+                CompositionLocalProvider(LocalBringIntoViewSpec provides NoAutoScroll) {
                 LazyRow(
                     Modifier.fillMaxWidth(),
                     state = rowState,
-                    contentPadding = PaddingValues(vertical = 8.dp, horizontal = 4.dp),
-                    horizontalArrangement = Arrangement.spacedBy(14.dp),
+                    // Room around the cards for the lifted, ringed card under the cursor: nothing of it is cut.
+                    contentPadding = PaddingValues(vertical = 14.dp, horizontal = RowEdge),
+                    horizontalArrangement = Arrangement.spacedBy(RowGap),
                 ) {
                     itemsIndexed(row.events, key = { _, event -> event.title + event.startMs }) { column, event ->
                         val onAir = event.isLive(nowMs)
@@ -509,6 +504,7 @@ private fun EventRows(
                             event = event,
                             live = onAir,
                             nowMs = nowMs,
+                            width = cardWidth,
                             liked = row.forYou,
                             reminder = if (onAir) null else reminders.any { it.id == reminder.id },
                             focusRequester = when {
@@ -517,7 +513,13 @@ private fun EventRows(
                                 else -> null
                             },
                             onFocusChange = { has ->
-                                if (has) focusedRow = rowIndex
+                                if (has) {
+                                    focusedRow = rowIndex
+                                    scope.launch {
+                                        val now = rowState.firstVisibleItemIndex * pitch + rowState.firstVisibleItemScrollOffset
+                                        rowState.animateScrollBy(column * pitch - now, PrismSprings.Scroll)
+                                    }
+                                }
                                 focusedEvent = if (has) event else if (focusedEvent == event) null else focusedEvent
                             },
                             onClick = {
@@ -548,14 +550,6 @@ private fun EventRows(
 @OptIn(ExperimentalFoundationApi::class)
 internal object NoAutoScroll : BringIntoViewSpec {
     override fun calculateScrollDistance(offset: Float, size: Float, containerSize: Float): Float = 0f
-}
-
-/** Keeps the card with the cursor at a fixed place ([anchor], the start of the row): a step to the side slides the row by one card. */
-@OptIn(ExperimentalFoundationApi::class)
-internal class AnchoredScroll(private val anchor: Float) : BringIntoViewSpec {
-    override val scrollAnimationSpec: androidx.compose.animation.core.AnimationSpec<Float> get() = PrismSprings.Scroll
-
-    override fun calculateScrollDistance(offset: Float, size: Float, containerSize: Float): Float = offset - anchor
 }
 
 private data class NewArrivalsKey(val catalog: Int, val movies: Boolean, val hour: Long)
@@ -881,12 +875,12 @@ internal fun locate(rows: List<HighlightRow>, played: String?): Pair<Int, Int> {
 
 @Composable
 private fun EventCard(
-    event: HighlightEvent, live: Boolean, nowMs: Long, liked: Boolean, reminder: Boolean?, focusRequester: FocusRequester?,
+    event: HighlightEvent, live: Boolean, nowMs: Long, width: Dp, liked: Boolean, reminder: Boolean?, focusRequester: FocusRequester?,
     onFocusChange: (Boolean) -> Unit, onClick: () -> Unit,
 ) {
     GlassSurface(
         onClick = onClick,
-        modifier = Modifier.width(CardWidth).height(CardHeight).onFocusChanged { onFocusChange(it.hasFocus) },
+        modifier = Modifier.width(width).height(CardHeight).onFocusChanged { onFocusChange(it.hasFocus) },
         focusRequester = focusRequester,
         tint = if (live) PrismColors.Danger else PrismColors.Accent,
         focusScale = 1.06f,
@@ -912,10 +906,11 @@ private fun EventCard(
 private fun HeroCard(
     event: HighlightEvent, live: Boolean, nowMs: Long, liked: Boolean, reminder: Boolean?, focusRequester: FocusRequester?,
     previewing: Boolean, onFocusChange: (Boolean) -> Unit, onDown: () -> Boolean, onClick: () -> Unit,
+    modifier: Modifier = Modifier,
 ) {
     GlassSurface(
         onClick = onClick,
-        modifier = Modifier.fillMaxWidth().height(HeroHeight).testTag("hero")
+        modifier = modifier.fillMaxWidth().height(HeroHeight).testTag("hero")
             .onFocusChanged { onFocusChange(it.hasFocus) }
             // "Down" from the large card always goes to the first card of the row below, not to whichever card is nearest.
             .onPreviewKeyEvent { it.type == KeyEventType.KeyDown && it.key == Key.DirectionDown && onDown() },

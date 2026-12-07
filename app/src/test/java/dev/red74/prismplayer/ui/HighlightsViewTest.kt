@@ -333,7 +333,7 @@ class HighlightsViewTest {
     }
 
     @Test
-    fun afterThePageFollowedTheCursorItGoesOnToTheLargeCard() {
+    fun theCursorStaysOnTheMenuEntryWhenThePreviewStarts() {
         show()
         rule.waitForIdle()
         rule.onNodeWithText("Films").performSemanticsAction(SemanticsActions.RequestFocus)
@@ -342,13 +342,14 @@ class HighlightsViewTest {
         rule.mainClock.advanceTimeBy(MENU_DWELL_MS)
         rule.waitForIdle()
         assertEquals(1, nav.highlightKind)
-        rule.mainClock.advanceTimeBy(HERO_ENTER_MS + 500)
+        // long after the preview of the large card could have started, the cursor has not moved
+        rule.mainClock.advanceTimeBy(HERO_ENTER_MS * 4 + PREVIEW_DWELL_MS)
         rule.waitForIdle()
-        rule.onNodeWithText("Heat").assertIsFocused()
+        rule.onNodeWithText("Films").assertIsFocused()
     }
 
     @Test
-    fun comingDownFromTheTabsOntoTheShownPageStillGoesOnToTheLargeCard() {
+    fun comingDownFromTheTabsOntoTheShownPageLeavesTheCursorOnTheMenu() {
         rule.setContent {
             CompositionLocalProvider(LocalHighlights provides data) {
                 Column {
@@ -364,15 +365,13 @@ class HighlightsViewTest {
         rule.onNodeWithTag("above").performKeyInput { pressKey(Key.DirectionDown) }
         rule.waitForIdle()
         rule.onNodeWithText("Sport").assertIsFocused()
-        rule.mainClock.advanceTimeBy(HERO_ENTER_MS / 2)
+        rule.mainClock.advanceTimeBy(HERO_ENTER_MS * 4)
         rule.waitForIdle()
-        rule.mainClock.advanceTimeBy(HERO_ENTER_MS + 500)
-        rule.waitForIdle()
-        rule.onNodeWithTag("hero").assertIsFocused()
+        rule.onNodeWithText("Sport").assertIsFocused()
     }
 
     @Test
-    fun keepingMovingAlongTheMenuNeverStealsTheCursor() {
+    fun rightGoesIntoThePageAndLeftComesBackToTheEntryItLeft() {
         show()
         rule.waitForIdle()
         rule.onNodeWithText("Films").performSemanticsAction(SemanticsActions.RequestFocus)
@@ -381,25 +380,40 @@ class HighlightsViewTest {
         rule.mainClock.advanceTimeBy(MENU_DWELL_MS)
         rule.waitForIdle()
         assertEquals(1, nav.highlightKind)
-        // the viewer goes on to the next entry before the cursor would move to the large card
-        rule.mainClock.advanceTimeBy(HERO_ENTER_MS / 2)
-        rule.onNodeWithText("Sport").performSemanticsAction(SemanticsActions.RequestFocus)
-        // it rests on the new entry for less than the rest time: nothing moves, the cursor stays on the menu
-        rule.mainClock.advanceTimeBy(MENU_DWELL_MS / 2)
+        rule.onNodeWithText("Films").performKeyInput { pressKey(Key.DirectionRight) }
         rule.waitForIdle()
-        assertEquals(1, nav.highlightKind)
+        rule.onNodeWithTag("hero").assertIsFocused()
+        rule.mainClock.advanceTimeBy(PREVIEW_DWELL_MS + 1_000)
+        rule.waitForIdle()
+        rule.onNodeWithTag("hero").assertIsFocused()
+        rule.onNodeWithTag("hero").performKeyInput { pressKey(Key.DirectionLeft) }
+        rule.waitForIdle()
+        rule.onNodeWithText("Films").assertIsFocused()
+    }
+
+    @Test
+    fun leftFromACardOfARowLandsOnTheEntryOfThePageShown() {
+        show()
+        rule.waitForIdle()
+        rule.onNode(hasText("Inter - Juventus") and !hasTestTag("hero")).performSemanticsAction(SemanticsActions.RequestFocus)
+        rule.waitForIdle()
+        rule.onNode(hasText("Inter - Juventus") and !hasTestTag("hero")).performKeyInput { pressKey(Key.DirectionLeft) }
+        rule.waitForIdle()
+        // the menu entries are higher up than this card: still, the cursor is on "Sport", the page shown
         rule.onNodeWithText("Sport").assertIsFocused()
     }
 
     @Test
-    fun comingBackToTheMenuOnTheCurrentPageDoesNotPushTheCursorAway() {
-        nav = nav.copy(highlightKind = 1)
+    fun threeWholeCardsFitARowAndNoFourthPeeksIn() {
         show()
         rule.waitForIdle()
-        rule.onNodeWithText("Films").performSemanticsAction(SemanticsActions.RequestFocus)
-        rule.mainClock.advanceTimeBy(MENU_DWELL_MS + HERO_ENTER_MS * 3)
-        rule.waitForIdle()
-        rule.onNodeWithText("Films").assertIsFocused()
+        val card = rule.onNode(hasText("Inter - Juventus") and !hasTestTag("hero")).getBoundsInRoot()
+        val widthDp = card.right.value - card.left.value
+        // the page is 1280 - 210 (menu) - 16 (gap) wide; 14 dp at each side of the row and between cards
+        val expected = (1280f - 210f - 16f - 14f - 28f - 12f) / 3f
+        assertTrue("card is $widthDp dp wide, expected about $expected", kotlin.math.abs(widthDp - expected) < 3f)
+        // the focused card is not cut at the left: room is left for its lift and ring
+        assertTrue(card.left.value >= 210f + 16f + 8f)
     }
 
     @Test
@@ -444,11 +458,8 @@ class HighlightsViewTest {
     }
 
     @Test
-    fun theCardsOfARowHaveTheSizeOfTheDesign() {
+    fun theLargeCardIsWiderThanFourCards() {
         show()
-        val card = rule.onNodeWithText("Inter - Juventus").getBoundsInRoot()
-        // the title sits inside a card 240 x 138 dp, so it is narrower than the card and well inside it
-        assertTrue("card title width ${card.right - card.left}", (card.right - card.left).value in 80f..240f)
         val hero = rule.onNodeWithTag("hero").getBoundsInRoot()
         assertTrue("hero must be wider than four cards", (hero.right - hero.left).value > 4 * 200f)
     }
