@@ -108,9 +108,9 @@ private const val PREVIEW_DELAY_MS = 700L
 private typealias NavChange = ((LibraryNav) -> LibraryNav) -> Unit
 
 /** Contents marked unavailable (see [dev.red74.prismplayer.data.Availability]) and the preview's report of a good start. */
-private class Reachability(val unavailable: Set<String>, val onPreviewWorked: (Channel) -> Unit)
+internal class Reachability(val unavailable: Set<String>, val onPreviewWorked: (Channel) -> Unit)
 
-private val LocalReachability = androidx.compose.runtime.compositionLocalOf { Reachability(emptySet()) {} }
+internal val LocalReachability = androidx.compose.runtime.compositionLocalOf { Reachability(emptySet()) {} }
 
 /** The favourites already found by the view model (null while the first search runs). */
 private val LocalFavoriteList = androidx.compose.runtime.compositionLocalOf<dev.red74.prismplayer.data.FavoriteList?> { null }
@@ -599,7 +599,7 @@ private fun LibraryBody(
 }
 
 @Composable
-private fun MovieGrid(
+internal fun MovieGrid(
     items: List<Channel>,
     restorable: Boolean,
     favorites: Set<String>,
@@ -607,12 +607,15 @@ private fun MovieGrid(
     nav: LibraryNav,
     onNav: NavChange,
 ) {
-    // Films marked unavailable are not shown; the grid appears once they are left out (a moment for a big group).
-    val items = withoutUnavailable(items) ?: return
-    if (items.isEmpty()) {
+    // Films marked unavailable are not shown; the grid fills once they are left out (a moment for a big group).
+    // The grid itself (and the sort button in it) stays on screen meanwhile: taking it away for that moment threw the
+    // cursor off "Ordina" to the first button on the screen after every click.
+    val shown = withoutUnavailable(items)
+    if (shown != null && shown.isEmpty()) {
         EmptyNote(R.string.library_empty)
         return
     }
+    val items = shown ?: emptyList()
     // Copies of the same film: in a search all of them (at most a few hundred results), in a group the ones next to
     // each other (a group can hold tens of thousands of films, read page by page, so it is never scanned whole).
     val searchTwins = remember(items, restorable) {
