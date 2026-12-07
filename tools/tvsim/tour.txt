@@ -22,3 +22,6 @@ shot grid-cards-row2
 key DPAD_CENTER
 wait 8
 shot film-similar
+key DPAD_DOWN DPAD_DOWN DPAD_DOWN DPAD_DOWN
+wait 2
+shot film-similar-focus
