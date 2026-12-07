@@ -103,6 +103,7 @@
     <string name="next_label">Ensuite</string>
     <string name="action_play">Regarder</string>
     <string name="action_skip_intro">Passer</string>
+    <string name="action_exit_now">Quitter</string>
     <string name="action_resume">Reprendre à %1$s</string>
     <string name="action_from_start">Depuis le début</string>
     <string name="resume_toast">Reprise à %1$s</string>
