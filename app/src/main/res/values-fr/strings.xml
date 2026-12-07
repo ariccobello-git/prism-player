@@ -323,7 +323,7 @@
     <string name="new_series">Nouvelles séries</string>
     <string name="new_none_movies">Aucun nouveau film ces 7 derniers jours. Les nouveautés apparaissent ici quand la liste se met à jour.</string>
     <string name="new_none_series">Aucune nouvelle série ces 7 derniers jours. Les nouveautés apparaissent ici quand la liste se met à jour.</string>
-    <string name="more_like_this">Autres films similaires</string>
+    <string name="more_like_this">Films similaires</string>
     <string name="favorites_on_demand">À la demande</string>
     <string name="continue_watching">Reprendre la lecture</string>
     <string name="new_open">Ouvrir</string>

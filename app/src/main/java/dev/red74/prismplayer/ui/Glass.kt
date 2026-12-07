@@ -202,7 +202,34 @@ const val HALO_ALT_ALPHA = 0.16f
 
 /** One rhythm for the whole app: every focus lift uses the same spring (a hint of overshoot, never a wobble). */
 object PrismSprings {
-    val Focus = androidx.compose.animation.core.spring<Float>(dampingRatio = 0.72f, stiffness = Spring.StiffnessMedium)
+    // A little slower and softer than before (stiffness 1500 -> 650, damping 0.72 -> 0.8): the cursor glides from card to card.
+    val Focus = androidx.compose.animation.core.spring<Float>(dampingRatio = 0.8f, stiffness = 650f)
+
+    /** The light and shadow of a focused item, and the depth between sections: one eased curve for all. */
+    fun <T> glide(millis: Int = 300): androidx.compose.animation.core.TweenSpec<T> =
+        tween(millis, easing = androidx.compose.animation.core.FastOutSlowInEasing)
+
+    /** How a list slides when the cursor reaches a card that is not fully in view: slow start, soft landing. */
+    val Scroll: androidx.compose.animation.core.AnimationSpec<Float> = glide(420)
+}
+
+/**
+ * The scroll of every list, grid and row when the cursor goes to a card at the edge: the usual distance (just far
+ * enough to show the card) but along [PrismSprings.Scroll] instead of the stock fast spring.
+ */
+@OptIn(androidx.compose.foundation.ExperimentalFoundationApi::class)
+internal object GlideScroll : androidx.compose.foundation.gestures.BringIntoViewSpec {
+    override val scrollAnimationSpec: androidx.compose.animation.core.AnimationSpec<Float> get() = PrismSprings.Scroll
+
+    override fun calculateScrollDistance(offset: Float, size: Float, containerSize: Float): Float {
+        val trailing = offset + size
+        return when {
+            offset >= 0f && trailing <= containerSize -> 0f
+            offset < 0f && trailing > containerSize -> 0f
+            kotlin.math.abs(offset) < kotlin.math.abs(trailing - containerSize) -> offset
+            else -> trailing - containerSize
+        }
+    }
 }
 
 @Composable
@@ -217,7 +244,10 @@ fun PrismTheme(content: @Composable () -> Unit) {
         configuration.screenHeightDp / DESIGN_HEIGHT_DP,
         1f,
     ).coerceAtLeast(0.5f)
-    CompositionLocalProvider(LocalDensity provides Density(base.density * fit, fontScale = 1f)) {
+    CompositionLocalProvider(
+        LocalDensity provides Density(base.density * fit, fontScale = 1f),
+        androidx.compose.foundation.gestures.LocalBringIntoViewSpec provides GlideScroll,
+    ) {
         ThemedContent(content)
     }
 }
@@ -434,7 +464,7 @@ fun GlassButton(
         label = "glassButtonScale",
     )
     val shape = RoundedCornerShape(20.dp)
-    val lift by animateFloatAsState(if (focused) 1f else 0f, tween(200), label = "glassButtonLift")
+    val lift by animateFloatAsState(if (focused) 1f else 0f, PrismSprings.glide(300), label = "glassButtonLift")
     val glow = tint ?: if (danger) PrismColors.Danger else PrismColors.Accent
     // Built once per state (not on every recomposition): long lists would otherwise rebuild hundreds of brushes.
     val fill = remember(tint, focused, danger, emphasized, PrismColors.Accent, PrismColors.AccentAlt) {
@@ -637,7 +667,7 @@ fun GlassSurface(
     )
     val shape = RoundedCornerShape(cornerRadius)
     val base = tint ?: PrismColors.Accent
-    val lift by animateFloatAsState(if (focused) 1f else 0f, tween(200), label = "glassSurfaceLift")
+    val lift by animateFloatAsState(if (focused) 1f else 0f, PrismSprings.glide(300), label = "glassSurfaceLift")
     val fill = remember(base, focused, tint, selected, glass, PrismColors.AccentAlt) {
     when {
         !glass && !focused && tint == null && !selected -> Brush.linearGradient(listOf(Color.Transparent, Color.Transparent))
@@ -776,7 +806,7 @@ fun Modifier.depthFocus(): Modifier = composed {
     }
     val depth by animateFloatAsState(
         targetValue = if (focused) 1f else 0f,
-        animationSpec = androidx.compose.animation.core.tween(320),
+        animationSpec = PrismSprings.glide(420),
         label = "depth",
     )
     Modifier

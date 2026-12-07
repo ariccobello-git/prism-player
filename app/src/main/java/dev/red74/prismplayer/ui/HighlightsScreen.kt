@@ -35,8 +35,6 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.runtime.Composable
-import androidx.compose.animation.core.spring
-import androidx.compose.animation.core.Spring
 import androidx.compose.foundation.gestures.animateScrollBy
 import androidx.compose.foundation.gestures.LocalBringIntoViewSpec
 import androidx.compose.foundation.gestures.BringIntoViewSpec
@@ -429,7 +427,7 @@ private fun EventRows(
             item.offset + item.size > info.viewportEndOffset -> (item.offset + item.size - info.viewportEndOffset).toFloat()
             else -> 0f
         }
-        if (delta != 0f) listState.animateScrollBy(delta, spring(dampingRatio = Spring.DampingRatioNoBouncy, stiffness = Spring.StiffnessMediumLow))
+        if (delta != 0f) listState.animateScrollBy(delta, PrismSprings.Scroll)
     }
 
     LaunchedEffect(nav.resume) {
@@ -555,6 +553,8 @@ internal object NoAutoScroll : BringIntoViewSpec {
 /** Keeps the card with the cursor at a fixed place ([anchor], the start of the row): a step to the side slides the row by one card. */
 @OptIn(ExperimentalFoundationApi::class)
 internal class AnchoredScroll(private val anchor: Float) : BringIntoViewSpec {
+    override val scrollAnimationSpec: androidx.compose.animation.core.AnimationSpec<Float> get() = PrismSprings.Scroll
+
     override fun calculateScrollDistance(offset: Float, size: Float, containerSize: Float): Float = offset - anchor
 }
 
