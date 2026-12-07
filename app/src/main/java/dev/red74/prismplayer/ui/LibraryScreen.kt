@@ -1446,12 +1446,13 @@ private fun ItemGrid(
     Column(Modifier.fillMaxSize().depthFocus().confineFocus(), verticalArrangement = Arrangement.spacedBy(8.dp)) {
         Box(Modifier.returnSection(androidx.compose.ui.focus.FocusDirection.Down to itemMemory)) { SortBar(nav, onNav, sortFocus) }
         LazyVerticalGrid(
-            columns = GridCells.Adaptive(124.dp),
+            // The "New films/series" card (poster beside the name): whole cards only, the name always read on two lines.
+            columns = GridCells.Adaptive(ContentCardWidth),
             state = gridState,
             modifier = Modifier.weight(1f).fillMaxWidth().onFocusChanged { listFocused = it.hasFocus }.returnSection(),
             horizontalArrangement = Arrangement.spacedBy(14.dp),
             verticalArrangement = Arrangement.spacedBy(14.dp),
-            contentPadding = PaddingValues(8.dp),
+            contentPadding = PaddingValues(horizontal = 4.dp, vertical = 10.dp),
         ) {
             items(total, key = { it }) { index ->
                 val item = entry(index)
@@ -1459,7 +1460,7 @@ private fun ItemGrid(
                 val facts = item.facts
                 if (facts != null) {
                     LaunchedEffect(item.factsKey) { measured = facts(false) }
-                    // Only the poster that gains or loses the cursor recomposes, not the whole grid.
+                    // Only the card that gains or loses the cursor recomposes, not the whole grid.
                     val focused by remember(index) { derivedStateOf { focusedIndex == index } }
                     if (focused && measured.isEmpty()) {
                         LaunchedEffect(item.factsKey) {
@@ -1469,22 +1470,15 @@ private fun ItemGrid(
                     }
                 }
                 val badges = if (measured.isEmpty()) item.badges else VariantTags.withFacts(measured, item.badges)
-                GlassSurface(
-                    onClick = item.onClick,
-                    onFocused = { focusedIndex = index },
+                ContentRowCard(
+                    logo = item.logo,
+                    title = item.title,
                     modifier = Modifier.returnItem(itemMemory, index),
-                    tint = if (item.favorite) PrismColors.Favorite else null,
-                    contentPadding = PaddingValues(6.dp),
-                    glass = false,
-                ) {
-                    Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
-                        Box {
-                            Poster(item.logo, Modifier.fillMaxWidth().aspectRatio(2f / 3f))
-                            Badges(badges, Modifier.align(Alignment.BottomStart).padding(4.dp), compact = true, max = 4)
-                        }
-                        PrismText(text = item.title, size = 17.sp, maxLines = 2)
-                    }
-                }
+                    favorite = item.favorite,
+                    badges = badges,
+                    onFocused = { focusedIndex = index },
+                    onClick = item.onClick,
+                )
             }
         }
     }
@@ -1584,21 +1578,62 @@ private const val MORE_SCAN = 80
 @Composable
 private fun MoreLikeThis(films: List<Channel>, onNav: NavChange) {
     PrismText(text = stringResource(R.string.more_like_this), size = 20.sp, weight = FontWeight.SemiBold)
-    LazyRow(
-        horizontalArrangement = Arrangement.spacedBy(14.dp),
-        contentPadding = PaddingValues(horizontal = 8.dp, vertical = 8.dp),
+    // The same card as "New films/series": a poster beside its name, so the title is read whole on two lines. The cards
+    // are sized to fill the row by a whole number, so none is ever cut off at the right edge.
+    BoxWithConstraints(Modifier.fillMaxWidth()) {
+        val gap = 14.dp
+        val avail = maxWidth - 8.dp
+        val n = (((avail + gap) / (ContentCardWidth + gap)).toInt()).coerceAtLeast(1)
+        val cardW = (avail - gap * (n - 1)) / n
+        LazyRow(
+            horizontalArrangement = Arrangement.spacedBy(gap),
+            contentPadding = PaddingValues(horizontal = 4.dp, vertical = 10.dp),
+        ) {
+            items(films, key = { it.url }) { film ->
+                ContentRowCard(
+                    logo = film.logo,
+                    title = VariantTags.of(film.name).title,
+                    modifier = Modifier.width(cardW),
+                    onClick = { onNav { it.copy(movieUrl = film.url, resume = true) } },
+                )
+            }
+        }
+    }
+}
+
+/** Target width of a content card ("New films/series" type): a poster beside the title. */
+internal val ContentCardWidth = 240.dp
+private val ContentCardHeight = 138.dp
+
+/**
+ * A content card in the "New films/series" style: the poster on the left, the name beside it on up to two lines so it
+ * is always read whole. Shared by the film "Similar films" row and the on-demand Film and Series grids.
+ */
+@Composable
+internal fun ContentRowCard(
+    logo: String?,
+    title: String,
+    modifier: Modifier = Modifier,
+    favorite: Boolean = false,
+    badges: List<String> = emptyList(),
+    subtitle: String? = null,
+    onFocused: () -> Unit = {},
+    onClick: () -> Unit,
+) {
+    GlassSurface(
+        onClick = onClick,
+        modifier = modifier.height(ContentCardHeight),
+        onFocused = onFocused,
+        tint = if (favorite) PrismColors.Favorite else null,
+        focusScale = 1.04f,
+        glass = false,
     ) {
-        items(films, key = { it.url }) { film ->
-            GlassSurface(
-                onClick = { onNav { it.copy(movieUrl = film.url, resume = true) } },
-                modifier = Modifier.width(120.dp),
-                cornerRadius = 12.dp,
-                contentPadding = PaddingValues(4.dp),
-            ) {
-                Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
-                    Poster(film.logo, Modifier.fillMaxWidth().aspectRatio(2f / 3f))
-                    PrismText(text = VariantTags.of(film.name).title, size = 14.sp, maxLines = 2)
-                }
+        Row(Modifier.fillMaxSize(), horizontalArrangement = Arrangement.spacedBy(12.dp), verticalAlignment = Alignment.CenterVertically) {
+            Poster(logo, Modifier.width(72.dp).height(104.dp))
+            Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                PrismText(text = title, size = 17.sp, weight = FontWeight.SemiBold, maxLines = 2)
+                if (badges.isNotEmpty()) Badges(badges, compact = true, max = 4)
+                subtitle?.let { PrismText(text = it, size = 14.sp, color = PrismColors.TextSecondary, maxLines = 1) }
             }
         }
     }

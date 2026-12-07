@@ -1,4 +1,4 @@
-# group 12: focused poster, no dark box
+# group 13: content cards (new-series type) in grid and similar
 key DPAD_DOWN DPAD_CENTER
 wait 4
 pair
@@ -15,19 +15,10 @@ key DPAD_CENTER
 wait 4
 key DPAD_CENTER
 wait 4
-shot grid-top
+shot grid-cards
 key DPAD_DOWN
 wait 1
-shot grid-row2
-key DPAD_DOWN
-wait 1
-shot grid-row3
-key DPAD_DOWN
-wait 1
-shot grid-row4
-key DPAD_UP
-wait 1
-shot grid-up
-key DPAD_UP DPAD_UP
-wait 1
-shot grid-back-top
+shot grid-cards-row2
+key DPAD_CENTER
+wait 8
+shot film-similar
