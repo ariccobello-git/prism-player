@@ -1,4 +1,4 @@
-# group 10c: showcase page final check
+# group 10d: showcase row alignment
 key DPAD_DOWN DPAD_CENTER
 wait 4
 pair
