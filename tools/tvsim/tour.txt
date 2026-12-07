@@ -1,4 +1,4 @@
-# group 10b: showcase page, cards and menu
+# group 10c: showcase page final check
 key DPAD_DOWN DPAD_CENTER
 wait 4
 pair
