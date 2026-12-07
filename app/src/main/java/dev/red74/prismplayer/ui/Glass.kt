@@ -211,25 +211,25 @@ object PrismSprings {
 
     /** How a list slides when the cursor reaches a card that is not fully in view: slow start, soft landing. */
     val Scroll: androidx.compose.animation.core.AnimationSpec<Float> = glide(300)
+
+    /** Lists and grids scrolling up and down: quick, so the cursor never waits for the page. */
+    val ListScroll: androidx.compose.animation.core.AnimationSpec<Float> = glide(180)
 }
 
 /**
- * The scroll of every list, grid and row when the cursor goes to a card at the edge: the usual distance (just far
- * enough to show the card) but along [PrismSprings.Scroll] instead of the stock fast spring.
+ * The scroll of every list, grid and row when the cursor goes to a card at the edge: the stock distance ([stock], which
+ * keeps the card well inside the list), worked out for the card plus [marginPx] on each side so that its lift and
+ * ring are never cut, and along a short eased curve ([PrismSprings.ListScroll]).
  */
 @OptIn(androidx.compose.foundation.ExperimentalFoundationApi::class)
-internal object GlideScroll : androidx.compose.foundation.gestures.BringIntoViewSpec {
-    override val scrollAnimationSpec: androidx.compose.animation.core.AnimationSpec<Float> get() = PrismSprings.Scroll
+internal class GlideScroll(
+    val stock: androidx.compose.foundation.gestures.BringIntoViewSpec,
+    private val marginPx: Float,
+) : androidx.compose.foundation.gestures.BringIntoViewSpec {
+    override val scrollAnimationSpec: androidx.compose.animation.core.AnimationSpec<Float> get() = PrismSprings.ListScroll
 
-    override fun calculateScrollDistance(offset: Float, size: Float, containerSize: Float): Float {
-        val trailing = offset + size
-        return when {
-            offset >= 0f && trailing <= containerSize -> 0f
-            offset < 0f && trailing > containerSize -> 0f
-            kotlin.math.abs(offset) < kotlin.math.abs(trailing - containerSize) -> offset
-            else -> trailing - containerSize
-        }
-    }
+    override fun calculateScrollDistance(offset: Float, size: Float, containerSize: Float): Float =
+        stock.calculateScrollDistance(offset - marginPx, size + 2 * marginPx, containerSize)
 }
 
 @OptIn(androidx.compose.foundation.ExperimentalFoundationApi::class)
@@ -245,14 +245,18 @@ fun PrismTheme(content: @Composable () -> Unit) {
         configuration.screenHeightDp / DESIGN_HEIGHT_DP,
         1f,
     ).coerceAtLeast(0.5f)
+    val outer = androidx.compose.foundation.gestures.LocalBringIntoViewSpec.current
+    val stock = if (outer is GlideScroll) outer.stock else outer
     CompositionLocalProvider(
         LocalDensity provides Density(base.density * fit, fontScale = 1f),
-        androidx.compose.foundation.gestures.LocalBringIntoViewSpec provides GlideScroll,
+        androidx.compose.foundation.gestures.LocalBringIntoViewSpec provides GlideScroll(stock, SCROLL_MARGIN_DP * base.density * fit),
     ) {
         ThemedContent(content)
     }
 }
 
+/** Room kept around the card under the cursor when a list scrolls to it: its lift, ring and shadow. */
+private const val SCROLL_MARGIN_DP = 20f
 private const val DESIGN_WIDTH_DP = 1280f
 private const val DESIGN_HEIGHT_DP = 720f
 
