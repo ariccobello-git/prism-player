@@ -675,7 +675,12 @@ fun GlassSurface(
     val lift by animateFloatAsState(if (focused) 1f else 0f, PrismSprings.glide(), label = "glassSurfaceLift")
     val fill = remember(base, focused, tint, selected, glass, PrismColors.AccentAlt) {
     when {
-        !glass && !focused && tint == null && !selected -> Brush.linearGradient(listOf(Color.Transparent, Color.Transparent))
+        // A content card (a poster, no glass) never draws a fill box behind it, not even when focused: so no dark
+        // rectangle appears behind its title. The cursor is marked by the lift, the ring and the shadow (as the big
+        // apps do). Only a favourite (tint) or a selected card keeps a coloured fill.
+        !glass && tint == null && !selected -> Brush.linearGradient(listOf(Color.Transparent, Color.Transparent))
+        // A favourite content card keeps its own tint, at rest and focused, so the cursor never turns it into a dark box.
+        !glass && tint != null -> Brush.linearGradient(listOf(tint.copy(alpha = 0.20f), tint.copy(alpha = 0.08f)))
         focused -> Brush.linearGradient(listOf(base.copy(alpha = 0.38f), PrismColors.AccentAlt.copy(alpha = 0.24f)))
         tint != null -> Brush.linearGradient(listOf(tint.copy(alpha = 0.20f), tint.copy(alpha = 0.08f)))
         selected -> Brush.linearGradient(listOf(base.copy(alpha = 0.22f), PrismColors.AccentAlt.copy(alpha = 0.12f)))
