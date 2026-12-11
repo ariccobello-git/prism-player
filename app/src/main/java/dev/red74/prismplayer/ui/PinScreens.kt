@@ -115,6 +115,9 @@ fun PinUnlockDialog(onOpen: () -> Unit, onDismiss: () -> Unit) {
     val padFocus = remember { FocusRequester() }
     RequestFocusOnEnter(padFocus)
     Dialog(onDismissRequest = onDismiss, properties = DialogProperties(usePlatformDefaultWidth = false)) {
+        // The dialog is a window of its own: keep Android's bars hidden over it too.
+        (androidx.compose.ui.platform.LocalView.current.parent as? androidx.compose.ui.window.DialogWindowProvider)?.window
+            ?.let { w -> androidx.compose.runtime.SideEffect { SystemBars.hide(w) } }
         GlassPanel(Modifier.widthIn(max = 520.dp)) {
             Column(Modifier.padding(36.dp), horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(12.dp)) {
                 PinPad(

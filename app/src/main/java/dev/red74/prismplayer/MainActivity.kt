@@ -44,6 +44,7 @@ class MainActivity : ComponentActivity() {
         // screen (menus, a list, a preview or a full-screen stream). The app closes itself only when nobody uses it
         // and nothing is playing (see IdleExit).
         window.addFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON)
+        dev.red74.prismplayer.ui.SystemBars.hide(window)
         UiSounds.init(this)
         dev.red74.prismplayer.ui.Appearance.init(this)
         if (savedInstanceState == null) takeLink(intent)
@@ -79,6 +80,12 @@ class MainActivity : ComponentActivity() {
         super.onResume()
         inFront = true
         IdleExit.touch()
+        dev.red74.prismplayer.ui.SystemBars.hide(window)
+    }
+
+    override fun onWindowFocusChanged(hasFocus: Boolean) {
+        super.onWindowFocusChanged(hasFocus)
+        if (hasFocus) dev.red74.prismplayer.ui.SystemBars.hide(window)
     }
 
     override fun onPause() {
