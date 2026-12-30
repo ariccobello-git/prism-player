@@ -226,6 +226,12 @@
     <string name="appearance_title">Aspetto dell\'app</string>
     <string name="appearance_pick">Scegli il colore di base</string>
     <string name="appearance_confirm">Conferma</string>
+    <string name="appearance_look">Scegli l\'aspetto</string>
+    <string name="palette_original">Colori originali</string>
+    <string name="look_prism">Prism</string>
+    <string name="look_netflix">Stile Netflix</string>
+    <string name="look_sky">Stile Sky Go</string>
+    <string name="look_apple">Stile Apple TV</string>
     <string name="appearance_cancel">Annulla</string>
     <string name="palette_blue">Blu notte</string>
     <string name="palette_violet">Viola</string>

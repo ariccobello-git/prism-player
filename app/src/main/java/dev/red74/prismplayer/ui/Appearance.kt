@@ -63,6 +63,47 @@ class Palette(
     val arches: Boolean = false,
 )
 
+/**
+ * The overall look of the app, chosen before the colours. [PRISM] is the original glass design; the others are
+ * inspired by well-known TV apps (no logos, no brand fonts). Every number is a multiplier on what the glass design
+ * uses, so one set of components serves all looks and nothing extra is drawn (the stick stays smooth).
+ */
+enum class Look(
+    @StringRes val nameRes: Int,
+    /** Corner radius of cards, buttons and panels, relative to the glass design. */
+    val radius: Float,
+    /** How much a focused card grows, relative to the glass design (1 = same). */
+    val focusGrowth: Float,
+    /** Width of the focus ring, relative to the glass design. */
+    val ringWidth: Float,
+    /** How much of the accent colour tints the focus ring (0 = pure white). */
+    val ringTint: Float,
+    /** True = translucent glass panels with sheen; false = flat solid panels. */
+    val glass: Boolean,
+    /** True = the soft coloured halos and grain behind the pages; false = a flat or plain gradient backdrop. */
+    val halos: Boolean,
+    /** Backdrop and colours the look starts with ("original"); null = the first palette of the list. */
+    val original: Palette?,
+) {
+    PRISM(R.string.look_prism, 1f, 1f, 1f, 0.18f, true, true, null),
+    NETFLIX(
+        R.string.look_netflix, 0.25f, 1.9f, 1.4f, 0f, false, false,
+        // Netflix red #E50914 / dark red #B20710 (official brand), near-black page (#141414, as on its site).
+        Palette(R.string.look_netflix, Color(0xFF141414), Color(0xFF141414), Color(0xFF0B0B0B), Color(0xFFE50914), Color(0xFFB20710)),
+    ),
+    SKY(
+        R.string.look_sky, 0.35f, 0.6f, 0.9f, 0.5f, false, false,
+        // Sky UI primary #000FF5 / dark #000CC4 (Sky's public design system). The accent is the same blue lifted for
+        // legibility on a dark page: pure #000FF5 is unreadable as text there.
+        Palette(R.string.look_sky, Color(0xFF040B18), Color(0xFF081428), Color(0xFF0B1B38), Color(0xFF4A5CFF), Color(0xFF000FF5)),
+    ),
+    APPLE(
+        R.string.look_apple, 1.5f, 1.7f, 0.8f, 0f, true, false,
+        // Apple TV has no brand colour: system neutrals (near black, graphite, white).
+        Palette(R.string.look_apple, Color(0xFF0A0A0C), Color(0xFF141418), Color(0xFF1C1C22), Color(0xFFF5F5F7), Color(0xFF8E8E93)),
+    ),
+}
+
 /** The user's choices of language and colours, kept between launches. Reading them is free (plain memory). */
 object Appearance {
     val palettes: List<Palette> = listOf(
@@ -87,20 +128,43 @@ object Appearance {
     )
 
     private var prefs: android.content.SharedPreferences? = null
-    private val index = mutableIntStateOf(0)
 
+    /** Index in [palettes], or [ORIGINAL] for the colours the current look starts with. */
+    private val index = mutableIntStateOf(0)
+    private val lookState = mutableStateOf(Look.PRISM)
+
+    /** The palette behind a slot of the picker: an index of [palettes], or [ORIGINAL] for the current look's own colours. */
+    fun paletteAt(slot: Int): Palette =
+        if (slot == ORIGINAL) look.original ?: palettes[0] else palettes[slot.coerceIn(palettes.indices)]
+
+    const val ORIGINAL = -1
+
+    val look: Look get() = lookState.value
     val paletteIndex: Int get() = index.intValue
-    val palette: Palette get() = palettes[index.intValue.coerceIn(palettes.indices)]
+    val palette: Palette
+        get() = if (index.intValue == ORIGINAL) look.original ?: palettes[0] else palettes[index.intValue.coerceIn(palettes.indices)]
 
     fun init(context: Context) {
         if (prefs != null) return
         prefs = context.applicationContext.getSharedPreferences("prism_ui", Context.MODE_PRIVATE)
-        index.intValue = runCatching { prefs?.getInt("palette", 0) }.getOrNull()?.coerceIn(palettes.indices) ?: 0
+        lookState.value = runCatching { Look.valueOf(prefs?.getString("look", null) ?: "PRISM") }.getOrDefault(Look.PRISM)
+        index.intValue = clampIndex(runCatching { prefs?.getInt("palette", 0) }.getOrNull() ?: 0)
     }
 
+    /** A valid palette index for the current look: ORIGINAL only where the look has colours of its own. */
+    private fun clampIndex(value: Int): Int =
+        if (value == ORIGINAL && look.original != null) ORIGINAL else value.coerceIn(palettes.indices)
+
     fun setPalette(value: Int) {
-        index.intValue = value.coerceIn(palettes.indices)
+        index.intValue = clampIndex(value)
         runCatching { prefs?.edit()?.putInt("palette", index.intValue)?.apply() }
+    }
+
+    /** Chooses the look together with its colours (the look's own colours, or the first palette for Prism). */
+    fun setLook(value: Look, paletteValue: Int = if (value.original != null) ORIGINAL else 0) {
+        lookState.value = value
+        index.intValue = clampIndex(paletteValue)
+        runCatching { prefs?.edit()?.putString("look", value.name)?.putInt("palette", index.intValue)?.apply() }
     }
 
     /** The app's languages, in the order of the flags in the Home menu. */
@@ -217,39 +281,58 @@ fun LanguageChip(language: String, selected: Boolean, onClick: () -> Unit, modif
     }
 }
 
-/** Pick one of the eight base colour sets, see it on a small app page, then confirm or cancel. */
+/** Pick the look of the app (it applies at once, so the page itself is the preview), then its colours; confirm or cancel. */
 @Composable
 fun AppearanceScreen(onDone: () -> Unit) {
+    val startLook = remember { Appearance.look }
+    val startPalette = remember { Appearance.paletteIndex }
     var chosen by remember { mutableIntStateOf(Appearance.paletteIndex) }
     val first = remember { FocusRequester() }
-    // Up from Confirm lands on the colour it came from.
-    val colours = remember { ReturnFocus(initial = Appearance.paletteIndex) }
+    // Up from Confirm lands on the colour it came from. Slots are shifted by one: the look's own colours are -1.
+    val colours = remember { ReturnFocus(initial = Appearance.paletteIndex + 1) }
     val confirm = remember { FocusRequester() }
     val crest = androidx.compose.ui.graphics.ImageBitmap.imageResource(R.drawable.roma_crest)
     RequestFocusOnEnter(first)
-    val preview = Appearance.palettes[chosen]
+    val preview = Appearance.paletteAt(chosen)
+    val slots = remember(Appearance.look) {
+        (if (Appearance.look.original != null) listOf(Appearance.ORIGINAL) else emptyList()) + Appearance.palettes.indices.toList()
+    }
 
     PrismBackground {
         GlassPanel(Modifier.fillMaxSize().padding(PagePanelPadding)) {
             Column(Modifier.fillMaxSize().padding(28.dp), verticalArrangement = Arrangement.spacedBy(18.dp)) {
                 PrismText(text = stringResource(R.string.appearance_title), size = 30.sp, weight = FontWeight.Bold)
+                PrismText(text = stringResource(R.string.appearance_look), size = 18.sp, color = PrismColors.TextSecondary)
+                Row(Modifier.returnSection(), horizontalArrangement = Arrangement.spacedBy(16.dp)) {
+                    for (look in Look.entries) {
+                        GlassButton(
+                            text = stringResource(look.nameRes),
+                            emphasized = Appearance.look == look,
+                            focusRequester = if (look == startLook) first else null,
+                            onClick = {
+                                // The look brings its own colours; the picker below then offers the others.
+                                Appearance.setLook(look)
+                                chosen = Appearance.paletteIndex
+                            },
+                        )
+                    }
+                }
                 Row(Modifier.weight(1f).fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(32.dp)) {
                     Column(Modifier.weight(0.42f).fillMaxHeight().returnSection(), verticalArrangement = Arrangement.spacedBy(10.dp)) {
                         PrismText(text = stringResource(R.string.appearance_pick), size = 18.sp, color = PrismColors.TextSecondary)
-                        for (rowStart in 0 until Appearance.palettes.size step 6) {
+                        for (rowSlots in slots.chunked(6)) {
                             Row(horizontalArrangement = Arrangement.spacedBy(16.dp), modifier = Modifier.padding(vertical = 2.dp)) {
-                                for (i in rowStart until minOf(rowStart + 6, Appearance.palettes.size)) {
-                                    val p = Appearance.palettes[i]
+                                for (i in rowSlots) {
+                                    val p = Appearance.paletteAt(i)
                                     RoundButton(
                                         size = 56.dp,
-                                        modifier = Modifier.returnItem(colours, i),
+                                        modifier = Modifier.returnItem(colours, i + 1),
                                         onClick = {
                                             chosen = i
                                             // OK on a colour moves the cursor to Confirm, keeping that colour.
                                             runCatching { confirm.requestFocus() }
                                         },
                                         selected = chosen == i,
-                                        focusRequester = if (i == Appearance.paletteIndex) first else null,
                                         onFocused = { chosen = i },
                                     ) {
                                         if (p.arches) {
@@ -276,7 +359,10 @@ fun AppearanceScreen(onDone: () -> Unit) {
                                 }
                             }
                         }
-                        PrismText(text = stringResource(preview.nameRes), size = 22.sp, weight = FontWeight.SemiBold, color = preview.accent)
+                        PrismText(
+                            text = stringResource(if (chosen == Appearance.ORIGINAL) R.string.palette_original else preview.nameRes),
+                            size = 22.sp, weight = FontWeight.SemiBold, color = preview.accent,
+                        )
                     }
                     PalettePreview(preview, Modifier.weight(0.58f).fillMaxHeight())
                 }
@@ -290,7 +376,13 @@ fun AppearanceScreen(onDone: () -> Unit) {
                             onDone()
                         },
                     )
-                    GlassButton(text = stringResource(R.string.appearance_cancel), onClick = onDone)
+                    GlassButton(
+                        text = stringResource(R.string.appearance_cancel),
+                        onClick = {
+                            Appearance.setLook(startLook, startPalette)
+                            onDone()
+                        },
+                    )
                 }
             }
         }

@@ -121,6 +121,31 @@ abstract class LayoutAuditBase {
         audit("film page")
     }
 
+    private fun inLook(look: Look, page: String, content: @androidx.compose.runtime.Composable () -> Unit) {
+        Appearance.setLook(look)
+        try {
+            rule.setContent(content)
+            audit("$page in ${look.name}")
+        } finally {
+            Appearance.setLook(Look.PRISM)
+        }
+    }
+
+    @Test fun appearancePrism() = inLook(Look.PRISM, "appearance") { AppearanceScreen(onDone = {}) }
+    @Test fun appearanceNetflix() = inLook(Look.NETFLIX, "appearance") { AppearanceScreen(onDone = {}) }
+    @Test fun appearanceSky() = inLook(Look.SKY, "appearance") { AppearanceScreen(onDone = {}) }
+    @Test fun appearanceApple() = inLook(Look.APPLE, "appearance") { AppearanceScreen(onDone = {}) }
+
+    private fun featuredIn(look: Look) = inLook(look, "featured") {
+        CompositionLocalProvider(LocalHighlights provides data) {
+            HighlightsView(nav = nav, onNav = { change -> nav = change(nav) }, onPlay = { _, _, _ -> })
+        }
+    }
+
+    @Test fun featuredNetflix() = featuredIn(Look.NETFLIX)
+    @Test fun featuredSky() = featuredIn(Look.SKY)
+    @Test fun featuredApple() = featuredIn(Look.APPLE)
+
     @Test
     fun theFeaturedPageFitsItsBoxes() {
         rule.setContent {
