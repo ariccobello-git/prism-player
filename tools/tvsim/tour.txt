@@ -74,3 +74,4 @@ key DPAD_RIGHT
 key DPAD_CENTER
 wait 10
 shot 17-library-apple
+# rerun
