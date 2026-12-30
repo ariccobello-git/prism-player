@@ -226,8 +226,8 @@
     <string name="appearance_title">Aspect de l’application</string>
     <string name="appearance_pick">Choisissez la couleur de base</string>
     <string name="appearance_confirm">Confirmer</string>
-    <string name="appearance_look">Choisissez l\'apparence</string>
-    <string name="palette_original">Couleurs d\'origine</string>
+    <string name="appearance_look">Choisissez l’apparence</string>
+    <string name="palette_original">Couleurs d’origine</string>
     <string name="look_prism">Prism</string>
     <string name="look_netflix">Style Netflix</string>
     <string name="look_sky">Style Sky Go</string>
