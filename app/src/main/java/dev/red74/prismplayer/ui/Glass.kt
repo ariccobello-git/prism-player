@@ -71,6 +71,7 @@ import androidx.compose.ui.res.imageResource
 import androidx.compose.ui.unit.Density
 import androidx.compose.ui.unit.TextUnit
 import androidx.compose.ui.graphics.ShaderBrush
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.tv.material3.MaterialTheme
@@ -125,11 +126,20 @@ val PrismFont: FontFamily = FontFamily(
  * the only bright thing on the screen, so the ring stays (almost) white, with a faint tint of the colour set.
  */
 /** The focus ring: white with a breath of the chosen colour, still the brightest thing on screen. */
-internal fun ringColor(accent: Color): Color = androidx.compose.ui.graphics.lerp(Color.White, accent, RING_TINT)
+internal fun ringColor(accent: Color, tint: Float = RING_TINT): Color = androidx.compose.ui.graphics.lerp(Color.White, accent, tint)
 
 internal const val RING_TINT = 0.18f
 
-private fun focusRing(): Color = ringColor(PrismColors.Accent)
+private fun focusRing(): Color = ringColor(PrismColors.Accent, Appearance.look.ringTint)
+
+/** A corner radius of the glass design, scaled to the chosen look (small for flat looks, large for Apple's). */
+internal fun Dp.forLook(): Dp = this * Appearance.look.radius
+
+/** A focus scale of the glass design (e.g. 1.05), with the chosen look's growth applied. */
+internal fun Float.forLook(): Float = (1f + (this - 1f) * Appearance.look.focusGrowth).coerceAtMost(MAX_FOCUS_SCALE)
+
+/** No look grows a card past this: the list scroll keeps 20 dp around the focused card, which this still fits. */
+internal const val MAX_FOCUS_SCALE = 1.12f
 
 fun Modifier.glassEdge(
     focused: Boolean,
@@ -138,7 +148,7 @@ fun Modifier.glassEdge(
     focusedWidth: androidx.compose.ui.unit.Dp = 2.5.dp,
     restWidth: androidx.compose.ui.unit.Dp = 1.dp,
 ): Modifier = border(
-    width = if (focused) focusedWidth else restWidth,
+    width = if (focused) focusedWidth * Appearance.look.ringWidth else restWidth,
     brush = SolidColor(if (focused) focusRing() else rest),
     shape = shape,
 )
@@ -386,7 +396,8 @@ fun PrismBackground(
             .fillMaxSize()
             .background(Brush.linearGradient(listOf(PrismColors.Bg0, PrismColors.Bg1, PrismColors.Bg2))),
     ) {
-        Canvas(Modifier.fillMaxSize()) {
+        // A flat look (Netflix, Sky) has no halos and no grain: a plain page behind the content.
+        if (Appearance.look.halos) Canvas(Modifier.fillMaxSize()) {
             val radius = size.minDimension * 0.6f
             val first = Offset(size.width * 0.15f, size.height * 0.2f)
             drawCircle(
@@ -434,21 +445,22 @@ fun GlassPanel(
     cornerRadius: androidx.compose.ui.unit.Dp = 28.dp,
     content: @Composable BoxScope.() -> Unit,
 ) {
-    val shape = RoundedCornerShape(cornerRadius)
+    val radius = cornerRadius.forLook()
+    val shape = RoundedCornerShape(radius)
+    val glass = Appearance.look.glass
     Box(
         modifier
             .clip(shape)
             .background(
-                Brush.linearGradient(
-                    listOf(Color.White.copy(alpha = 0.14f), Color.White.copy(alpha = 0.05f)),
-                ),
+                // Flat looks: one solid, slightly lighter sheet instead of translucent glass.
+                if (glass) Brush.linearGradient(listOf(Color.White.copy(alpha = 0.14f), Color.White.copy(alpha = 0.05f)))
+                else Brush.linearGradient(listOf(Color.White.copy(alpha = 0.06f), Color.White.copy(alpha = 0.06f))),
             )
-            .topSheen(cornerRadius)
+            .then(if (glass) Modifier.topSheen(radius) else Modifier)
             .border(
                 1.dp,
-                Brush.linearGradient(
-                    listOf(Color.White.copy(alpha = 0.38f), Color.White.copy(alpha = 0.06f)),
-                ),
+                if (glass) Brush.linearGradient(listOf(Color.White.copy(alpha = 0.38f), Color.White.copy(alpha = 0.06f)))
+                else SolidColor(Color.White.copy(alpha = 0.08f)),
                 shape,
             ),
         content = content,
@@ -475,13 +487,13 @@ fun GlassButton(
     val scale by animateFloatAsState(
         targetValue = when {
             pressed -> 0.96f
-            focused -> 1.05f
+            focused -> 1.05f.forLook()
             else -> 1f
         },
         animationSpec = PrismSprings.Focus,
         label = "glassButtonScale",
     )
-    val shape = RoundedCornerShape(20.dp)
+    val shape = RoundedCornerShape(20.dp.forLook())
     val lift by animateFloatAsState(if (focused) 1f else 0f, PrismSprings.glide(), label = "glassButtonLift")
     val glow = tint ?: if (danger) PrismColors.Danger else PrismColors.Accent
     // Built once per state (not on every recomposition): long lists would otherwise rebuild hundreds of brushes.
@@ -522,7 +534,7 @@ fun GlassButton(
             }
             .clip(shape)
             .background(fill)
-            .topSheen(20.dp)
+            .then(if (Appearance.look.glass) Modifier.topSheen(20.dp.forLook()) else Modifier)
             .focusReflection { lift }
             .glassEdge(
                 focused = focused,
@@ -677,13 +689,13 @@ fun GlassSurface(
     val scale by animateFloatAsState(
         targetValue = when {
             pressed -> 0.97f
-            focused -> focusScale
+            focused -> focusScale.forLook()
             else -> 1f
         },
         animationSpec = PrismSprings.Focus,
         label = "glassSurfaceScale",
     )
-    val shape = RoundedCornerShape(cornerRadius)
+    val shape = RoundedCornerShape(cornerRadius.forLook())
     val base = tint ?: PrismColors.Accent
     val lift by animateFloatAsState(if (focused) 1f else 0f, PrismSprings.glide(), label = "glassSurfaceLift")
     val fill = remember(base, focused, tint, selected, glass, PrismColors.AccentAlt) {
@@ -721,7 +733,7 @@ fun GlassSurface(
             }
             .clip(shape)
             .background(fill)
-            .then(if (glass) Modifier.topSheen(cornerRadius) else Modifier)
+            .then(if (glass && Appearance.look.glass) Modifier.topSheen(cornerRadius.forLook()) else Modifier)
             // A glass element keeps its light reflection; a content card gets only the soft tone-on-tone highlight.
             .then(if (glass) Modifier.focusReflection { lift } else Modifier.focusTone { lift })
             .glassEdge(

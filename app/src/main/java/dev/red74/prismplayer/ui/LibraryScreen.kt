@@ -407,7 +407,7 @@ internal fun TopBar(nav: LibraryNav, onNav: NavChange, tabMemory: ReturnFocus, o
     ) {
         leading()
         for ((tab, label) in visibleTabs(hasMovies, hasSeries, hasLive)) {
-            GlassButton(
+            LookTab(
                 text = stringResource(label),
                 onClick = {
                     UiSounds.play(UiSounds.Kind.FORWARD)
@@ -424,7 +424,7 @@ internal fun TopBar(nav: LibraryNav, onNav: NavChange, tabMemory: ReturnFocus, o
                         )
                     }
                 },
-                emphasized = nav.tab == tab,
+                selected = nav.tab == tab,
                 modifier = Modifier.returnItem(tabMemory, tab.ordinal),
             )
         }

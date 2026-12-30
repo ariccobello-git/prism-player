@@ -121,6 +121,53 @@ abstract class LayoutAuditBase {
         audit("film page")
     }
 
+    private fun inLook(look: Look, page: String, content: @androidx.compose.runtime.Composable () -> Unit) {
+        Appearance.setLook(look)
+        try {
+            rule.setContent(content)
+            audit("$page in ${look.name}")
+            if (page == "tab row") assertTabsShown(look)
+        } finally {
+            Appearance.setLook(Look.PRISM)
+        }
+    }
+
+    @Test fun appearancePrism() = inLook(Look.PRISM, "appearance") { AppearanceScreen(onDone = {}) }
+    @Test fun appearanceNetflix() = inLook(Look.NETFLIX, "appearance") { AppearanceScreen(onDone = {}) }
+    @Test fun appearanceSky() = inLook(Look.SKY, "appearance") { AppearanceScreen(onDone = {}) }
+    @Test fun appearanceApple() = inLook(Look.APPLE, "appearance") { AppearanceScreen(onDone = {}) }
+
+    private fun featuredIn(look: Look) = inLook(look, "featured") {
+        CompositionLocalProvider(LocalHighlights provides data) {
+            HighlightsView(nav = nav, onNav = { change -> nav = change(nav) }, onPlay = { _, _, _ -> })
+        }
+    }
+
+    /** Every tab, Back and Search must be on screen: a tab that swallows the row's width hides all the others. */
+    private fun assertTabsShown(look: Look) {
+        val texts = rule.onAllNodes(SemanticsMatcher.keyIsDefined(SemanticsProperties.Text), useUnmergedTree = true).fetchSemanticsNodes()
+        val shown = texts.count { it.size.width > 0 && it.boundsInRoot.right <= rule.onRoot().fetchSemanticsNode().size.width + 1f }
+        assertTrue("${look.name}: only $shown texts on screen", shown >= 7)
+    }
+
+    private fun tabsIn(look: Look) = inLook(look, "tab row") {
+        PrismTheme {
+            TopBar(
+                LibraryNav(tab = LibraryTab.MOVIES), onNav = {}, tabMemory = ReturnFocus(), onSearchAll = {},
+                hasMovies = true, hasSeries = true, hasLive = true,
+                leading = { GlassButton(text = androidx.compose.ui.res.stringResource(dev.red74.prismplayer.R.string.action_back), onClick = {}) },
+            )
+        }
+    }
+
+    @Test fun tabsNetflix() { tabsIn(Look.NETFLIX) }
+    @Test fun tabsSky() { tabsIn(Look.SKY) }
+    @Test fun tabsApple() { tabsIn(Look.APPLE) }
+
+    @Test fun featuredNetflix() = featuredIn(Look.NETFLIX)
+    @Test fun featuredSky() = featuredIn(Look.SKY)
+    @Test fun featuredApple() = featuredIn(Look.APPLE)
+
     @Test
     fun theFeaturedPageFitsItsBoxes() {
         rule.setContent {

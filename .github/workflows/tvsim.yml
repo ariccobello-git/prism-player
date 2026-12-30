@@ -4,7 +4,7 @@ name: TV simulation
 # and saves screenshots. Emulator = same focus/key/layout behaviour as a TV, NOT the speed of the Xiaomi stick.
 on:
   push:
-    branches: [claude/project-thread-3x8r33]
+    branches: [claude/project-thread-3x8r33, claude/project-thread-m0ilbn]
     paths: ["tools/tvsim/**", ".github/workflows/tvsim.yml"]
 
 permissions:
