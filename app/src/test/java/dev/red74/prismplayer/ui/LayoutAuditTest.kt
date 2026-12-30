@@ -142,6 +142,20 @@ abstract class LayoutAuditBase {
         }
     }
 
+    private fun tabsIn(look: Look) = inLook(look, "tab row") {
+        PrismTheme {
+            TopBar(
+                LibraryNav(tab = LibraryTab.MOVIES), onNav = {}, tabMemory = ReturnFocus(), onSearchAll = {},
+                hasMovies = true, hasSeries = true, hasLive = true,
+                leading = { GlassButton(text = androidx.compose.ui.res.stringResource(dev.red74.prismplayer.R.string.action_back), onClick = {}) },
+            )
+        }
+    }
+
+    @Test fun tabsNetflix() = tabsIn(Look.NETFLIX)
+    @Test fun tabsSky() = tabsIn(Look.SKY)
+    @Test fun tabsApple() = tabsIn(Look.APPLE)
+
     @Test fun featuredNetflix() = featuredIn(Look.NETFLIX)
     @Test fun featuredSky() = featuredIn(Look.SKY)
     @Test fun featuredApple() = featuredIn(Look.APPLE)
