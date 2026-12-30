@@ -1,36 +1,71 @@
-# looks: Home, Settings, Appearance in each look, then the featured page in Netflix look
+# looks: pair a list, then for each look (Netflix, Sky Go, Apple TV) apply it and shoot Home and the library
 wait 3
-shot 00-home
-key DPAD_DOWN DPAD_DOWN DPAD_DOWN DPAD_DOWN DPAD_DOWN DPAD_DOWN
-shot 01-home-bottom
-key DPAD_CENTER
-wait 2
-shot 02-settings
-key DPAD_UP
-shot 03-settings-up
-key DPAD_CENTER
-wait 2
-shot 04-appearance-prism
-key DPAD_RIGHT DPAD_CENTER
-wait 1
-shot 05-appearance-netflix
-key DPAD_RIGHT DPAD_CENTER
-wait 1
-shot 06-appearance-sky
-key DPAD_RIGHT DPAD_CENTER
-wait 1
-shot 07-appearance-apple
-key DPAD_LEFT DPAD_CENTER
-wait 1
-key DPAD_DOWN DPAD_DOWN DPAD_DOWN DPAD_DOWN DPAD_DOWN DPAD_DOWN
-shot 08-confirm-focus
-key DPAD_CENTER
-wait 2
-key BACK
-wait 2
-shot 09-home-netflix
 pair
 wait 5
 key DPAD_CENTER
 wait 25
-shot 10-list-netflix
+shot 10-library-prism
+key BACK
+wait 2
+key DPAD_LEFT
+key DPAD_DOWN DPAD_DOWN DPAD_DOWN DPAD_DOWN DPAD_DOWN DPAD_DOWN
+key DPAD_CENTER
+wait 2
+key DPAD_UP
+key DPAD_CENTER
+wait 2
+key DPAD_RIGHT DPAD_CENTER
+wait 1
+key DPAD_DOWN DPAD_DOWN DPAD_DOWN DPAD_DOWN DPAD_DOWN
+shot 11-confirm-focus
+key DPAD_CENTER
+wait 2
+key BACK
+wait 2
+shot 12-home-netflix
+key DPAD_RIGHT
+key DPAD_CENTER
+wait 10
+shot 13-library-netflix
+key BACK
+wait 2
+key DPAD_LEFT
+key DPAD_DOWN DPAD_DOWN DPAD_DOWN DPAD_DOWN DPAD_DOWN DPAD_DOWN
+key DPAD_CENTER
+wait 2
+key DPAD_UP
+key DPAD_CENTER
+wait 2
+key DPAD_RIGHT DPAD_CENTER
+wait 1
+key DPAD_DOWN DPAD_DOWN DPAD_DOWN DPAD_DOWN DPAD_DOWN
+key DPAD_CENTER
+wait 2
+key BACK
+wait 2
+shot 14-home-sky
+key DPAD_RIGHT
+key DPAD_CENTER
+wait 10
+shot 15-library-sky
+key BACK
+wait 2
+key DPAD_LEFT
+key DPAD_DOWN DPAD_DOWN DPAD_DOWN DPAD_DOWN DPAD_DOWN DPAD_DOWN
+key DPAD_CENTER
+wait 2
+key DPAD_UP
+key DPAD_CENTER
+wait 2
+key DPAD_RIGHT DPAD_CENTER
+wait 1
+key DPAD_DOWN DPAD_DOWN DPAD_DOWN DPAD_DOWN DPAD_DOWN
+key DPAD_CENTER
+wait 2
+key BACK
+wait 2
+shot 16-home-apple
+key DPAD_RIGHT
+key DPAD_CENTER
+wait 10
+shot 17-library-apple
