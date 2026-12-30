@@ -303,7 +303,8 @@ fun AppearanceScreen(onDone: () -> Unit) {
             Column(Modifier.fillMaxSize().padding(28.dp), verticalArrangement = Arrangement.spacedBy(18.dp)) {
                 PrismText(text = stringResource(R.string.appearance_title), size = 30.sp, weight = FontWeight.Bold)
                 PrismText(text = stringResource(R.string.appearance_look), size = 18.sp, color = PrismColors.TextSecondary)
-                Row(Modifier.returnSection(), horizontalArrangement = Arrangement.spacedBy(16.dp)) {
+                // Down from the looks lands on the colour in use, not on whichever swatch is nearest.
+                Row(Modifier.returnSection(androidx.compose.ui.focus.FocusDirection.Down to colours), horizontalArrangement = Arrangement.spacedBy(16.dp)) {
                     for (look in Look.entries) {
                         GlassButton(
                             text = stringResource(look.nameRes),
@@ -313,6 +314,7 @@ fun AppearanceScreen(onDone: () -> Unit) {
                                 // The look brings its own colours; the picker below then offers the others.
                                 Appearance.setLook(look)
                                 chosen = Appearance.paletteIndex
+                                colours.last = chosen + 1
                             },
                         )
                     }
