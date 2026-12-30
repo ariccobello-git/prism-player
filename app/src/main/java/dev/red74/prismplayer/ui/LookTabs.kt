@@ -6,10 +6,12 @@ import androidx.compose.foundation.clickable
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.IntrinsicSize
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
@@ -67,6 +69,8 @@ fun LookTab(text: String, selected: Boolean, onClick: () -> Unit, modifier: Modi
             .clip(shape)
             .background(fill)
             .clickable(interactionSource = remember { MutableInteractionSource() }, indication = null, onClick = onClick)
+            // The bar under the word is as wide as the word, never wider: it must not take the room of the other tabs.
+            .width(IntrinsicSize.Max)
             .padding(horizontal = 22.dp, vertical = 12.dp),
         horizontalAlignment = Alignment.CenterHorizontally,
     ) {
