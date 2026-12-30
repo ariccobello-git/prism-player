@@ -47,12 +47,13 @@ fun LookTab(text: String, selected: Boolean, onClick: () -> Unit, modifier: Modi
     val pill = look == Look.APPLE
     val shape = RoundedCornerShape(if (pill) 40.dp else (8.dp.forLook()))
     val textColor = when {
-        pill && selected && !focused -> Color(0xFF101014)
+        pill && selected && !focused -> Color.Black
+        pill && selected -> Color.Black
         selected || focused -> Color.White
         else -> PrismColors.TextSecondary
     }
     val fill = when {
-        pill && selected -> if (focused) Color.White.copy(alpha = 0.95f) else Color.White.copy(alpha = 0.85f)
+        pill && selected -> Color(0xFFF2F2F7)
         pill && focused -> Color.White.copy(alpha = 0.28f)
         pill -> Color.White.copy(alpha = 0.10f)
         look == Look.SKY && focused -> accent.copy(alpha = 0.30f)
