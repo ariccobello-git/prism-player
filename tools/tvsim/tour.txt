@@ -6,8 +6,8 @@ shot 01-home-bottom
 key DPAD_CENTER
 wait 2
 shot 02-settings
-key DPAD_DOWN
-shot 03-settings-down
+key DPAD_UP
+shot 03-settings-up
 key DPAD_CENTER
 wait 2
 shot 04-appearance-prism
