@@ -1,27 +1,36 @@
-# group 13c: content cards; selected card shows only a soft tone-on-tone highlight, no dark box
-key DPAD_DOWN DPAD_CENTER
-wait 4
+# looks: Home, Settings, Appearance in each look, then the featured page in Netflix look
+wait 3
+shot 00-home
+key DPAD_DOWN DPAD_DOWN DPAD_DOWN DPAD_DOWN DPAD_DOWN DPAD_DOWN
+shot 01-home-bottom
+key DPAD_CENTER
+wait 2
+shot 02-settings
+key DPAD_DOWN
+shot 03-settings-down
+key DPAD_CENTER
+wait 2
+shot 04-appearance-prism
+key DPAD_RIGHT DPAD_CENTER
+wait 1
+shot 05-appearance-netflix
+key DPAD_RIGHT DPAD_CENTER
+wait 1
+shot 06-appearance-sky
+key DPAD_RIGHT DPAD_CENTER
+wait 1
+shot 07-appearance-apple
+key DPAD_LEFT DPAD_CENTER
+wait 1
+key DPAD_DOWN DPAD_DOWN DPAD_DOWN DPAD_DOWN DPAD_DOWN DPAD_DOWN
+shot 08-confirm-focus
+key DPAD_CENTER
+wait 2
+key BACK
+wait 2
+shot 09-home-netflix
 pair
 wait 5
 key DPAD_CENTER
 wait 25
-key DPAD_DOWN
-key DPAD_UP DPAD_UP DPAD_UP
-key DPAD_RIGHT DPAD_RIGHT
-key DPAD_CENTER
-wait 4
-key DPAD_DOWN DPAD_DOWN
-key DPAD_CENTER
-wait 4
-key DPAD_CENTER
-wait 4
-shot grid-cards
-key DPAD_DOWN
-wait 1
-shot grid-cards-row2
-key DPAD_CENTER
-wait 8
-shot film-similar
-key DPAD_DOWN DPAD_DOWN DPAD_DOWN DPAD_DOWN
-wait 2
-shot film-similar-focus
+shot 10-list-netflix
