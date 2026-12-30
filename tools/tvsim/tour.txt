@@ -1,5 +1,7 @@
 # looks: pair a list, then for each look (Netflix, Sky Go, Apple TV) apply it and shoot Home and the library
 wait 3
+key DPAD_DOWN DPAD_CENTER
+wait 4
 pair
 wait 5
 key DPAD_CENTER
